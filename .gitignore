@@ -1,0 +1,8 @@
+node_modules/
+coverage/
+reports/
+.stryker-tmp/
+*.tsbuildinfo
+
+# Local snapshots the workflow's committed events point at
+/.katatay/local/

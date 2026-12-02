@@ -1,0 +1,167 @@
+{
+  "version": 1,
+  "targetBranch": "origin/main",
+  "tests": {
+    "paths": {
+      "all": [
+        "tests/**/*.test.ts"
+      ],
+      "acceptance": [
+        "tests/acceptance/**/*.test.ts"
+      ],
+      "slow": [
+        "tests/slow/**/*.test.ts"
+      ],
+      "support": [
+        "tests/support/**",
+        "tests/fixtures/**",
+        "vitest.config.ts",
+        "vitest.mutate.config.ts"
+      ]
+    },
+    "run": {
+      "command": "npm test",
+      "reportPaths": [
+        "reports/junit/*.xml"
+      ],
+      "tagComment": "^\\s*//"
+    }
+  },
+  "code": {
+    "paths": [
+      "src/**/*.ts"
+    ],
+    "compile": {
+      "command": "npm run --silent typecheck",
+      "pattern": "^(?<file>.+?)\\((?<line>\\d+),\\d+\\): error TS\\d+: (?<message>.*)$",
+      "exitCodes": {
+        "0": "clean",
+        "1-2": "errors"
+      }
+    }
+  },
+  "agent": {
+    "lockedPaths": [
+      ".claude/settings.json",
+      ".claude/settings.local.json",
+      ".claude/hooks/**",
+      "~/.claude/settings.json",
+      ".codex/**",
+      "~/.codex/config.toml",
+      "~/.codex/hooks.json",
+      "~/.codex/sessions/**",
+      ".cursor/hooks.json",
+      ".cursor/hooks/**",
+      "~/.cursor/hooks.json",
+      "~/.cursor/plans/**",
+      "~/.cursor/projects/**"
+    ],
+    "adapters": {
+      "claude": {
+        "checkCommand": "ktty agent claude check",
+        "extraHooks": {
+          "check": true,
+          "acknowledged": []
+        }
+      },
+      "codex": {
+        "checkCommand": "ktty agent codex check",
+        "extraHooks": {
+          "check": true,
+          "acknowledged": []
+        }
+      },
+      "cursor": {
+        "checkCommand": "ktty agent cursor check",
+        "extraHooks": {
+          "check": true,
+          "acknowledged": []
+        }
+      }
+    }
+  },
+  "plans": {
+    "dir": "~/.claude/plans"
+  },
+  "followUpsFile": "FOLLOW-UPS.md",
+  "highRisk": [
+    {
+      "paths": [
+        "package.json",
+        "package-lock.json",
+        ".node-version",
+        "tsconfig.json",
+        "vitest.config.ts",
+        "vitest.mutate.config.ts",
+        "tools/**"
+      ],
+      "why": "These files control the toolchain and the evidence reported by verification."
+    },
+    {
+      "paths": [
+        "src/operator/**",
+        "src/isolation/**",
+        "src/evaluation/**"
+      ],
+      "why": "These paths control operator decisions, participant access and private evaluation."
+    },
+    {
+      "paths": [
+        ".claude/rules/workflow.md",
+        ".claude/skills/author-acs/SKILL.md",
+        ".claude/skills/commit-message/SKILL.md",
+        ".claude/skills/plan-change/SKILL.md",
+        "AGENTS.md",
+        ".agents/skills/author-acs/SKILL.md",
+        ".agents/skills/commit-message/SKILL.md",
+        ".agents/skills/plan-change/SKILL.md",
+        ".cursor/rules/workflow.mdc",
+        ".cursor/skills/author-acs/SKILL.md",
+        ".cursor/skills/commit-message/SKILL.md",
+        ".cursor/skills/plan-change/SKILL.md"
+      ],
+      "why": "These tell the agent how to work here. Read every change to them."
+    }
+  ],
+  "checks": {
+    "testQuality": {
+      "coverage": {
+        "command": "cat coverage/lcov.info",
+        "output": "reports/checks/coverage.json",
+        "minimum": {
+          "src/": {
+            "lines": 90,
+            "branches": 85
+          }
+        }
+      },
+      "mutation": {
+        "command": "npm run --silent mutate",
+        "output": "reports/mutation.json",
+        "timeLimitSeconds": 300,
+        "excludePaths": []
+      }
+    },
+    "codeQuality": {
+      "harness-version": {
+        "command": "test \"$(ktty version)\" = \"$(printf 'Katatay 0.2.0\\nSchema 1')\"",
+        "exitCodes": {
+          "0": "clean",
+          "1": "findings"
+        }
+      },
+      "git-secrets": {
+        "command": "{ test \"$(gitleaks version)\" = 8.30.1 || { echo \"Gitleaks 8.30.1 is required\" >&2; exit 1; }; } && gitleaks git --log-opts=--all --exit-code 42 --redact --verbose --no-banner --no-color --ignore-gitleaks-allow . && gitleaks git --pre-commit --staged --exit-code 42 --redact --verbose --no-banner --no-color --ignore-gitleaks-allow . && gitleaks dir --exit-code 42 --redact --verbose --no-banner --no-color --ignore-gitleaks-allow .",
+        "exitCodes": {
+          "0": "clean",
+          "42": "findings",
+          "1-41": "broken",
+          "43-255": "broken"
+        },
+        "onFailure": "block",
+        "runs": "always"
+      }
+    }
+  },
+  "requirementsDir": "requirements"
+}
