@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 14,
+  "prev": "31c76255175985a4fb236c744ce0460b9dab87a7a6dafaf46633640ccdec3453",
+  "ts": "2026-12-05T20:40:02.378Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 13,
+    "summary": "All 39 tests passed and all 208 touched lines ran. The strengthened suite now checks report collisions, repeat runs, source digests, recovery paths, cleanup and CLI output. Keep those assertions. Verification reused the earlier partial mutation run, so the effect on the survivor count is still unmeasured.",
+    "analysisSnapshot": ".katatay/local/codex_vanilla-farewell/checks-analysis/20261205T204002.375Z_rehqdLnBVHDpNzMpg5VVyo_5XLJz7tAI_Ohp2vycnXI.txt"
+  }
+}

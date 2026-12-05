@@ -1,0 +1,29 @@
+import { chmod, copyFile, mkdir, mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { vi } from 'vitest';
+import { checkout, initializeTrajectory } from '../../src/isolation/trajectory.ts';
+
+export const tempStore = () => mkdtemp(join(tmpdir(), 'farewell-test-'));
+export async function trajectory(store: string, name = 'product') {
+  const remote = join(store, name + '.git');
+  const sha = await initializeTrajectory(remote, store);
+  return { remote, sha, tree: await checkout(remote, join(store, name), sha) };
+}
+
+export async function installDockerFixture(store: string) {
+  const bin = join(store, 'bin');
+  await mkdir(bin);
+  const fixture = (name: string) => fileURLToPath(new URL('../fixtures/' + name, import.meta.url));
+  const docker = join(bin, 'docker');
+  await copyFile(fixture('docker.cjs'), docker);
+  await chmod(docker, 0o700);
+  await copyFile(fixture('claude-turn.jsonl'), join(bin, 'turn'));
+  vi.stubEnv('PATH', bin + ':' + process.env.PATH);
+  vi.stubEnv('FAREWELL_STORE', store);
+  vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', 'local-fixture-token');
+  return bin;
+}
+
+export async function json(path: string) { return JSON.parse(await readFile(path, 'utf8')); }

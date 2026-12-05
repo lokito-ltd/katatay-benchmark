@@ -4,8 +4,9 @@
     "module": "NodeNext",
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "tests", "tools", "vitest*.ts"]
+  "include": ["src", "tests", "tools", "vitest*.ts", "workloads/farewell/*.ts"]
 }

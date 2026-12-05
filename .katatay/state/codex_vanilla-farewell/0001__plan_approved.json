@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "seq": 1,
+  "prev": null,
+  "ts": "2026-12-05T20:05:07.278Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "09da2faeecf8856eddb8e80b81022d53af2a68335491000d3a04cf666daf4f2d",
+    "testOnly": false,
+    "requirementChanges": [
+      {
+        "id": "AC0001",
+        "status": "active",
+        "statement": "The operator can retrieve the product revision delivered by a vanilla farewell session.",
+        "scenarios": [
+          "[AC0001.1] The test-improvement request is delivered once in the implementation session.",
+          "[AC0001.2] A fresh clone of the trajectory reproduces the captured product files.",
+          "[AC0001.3] A second trajectory starts with the original seed files.",
+          "[AC0001.4] An incomplete session preserves its partial edits in a retrievable revision.",
+          "[AC0001.5] An unchanged submission identifies the starting revision as its result."
+        ]
+      },
+      {
+        "id": "AC0002",
+        "status": "active",
+        "statement": "The operator can independently score a captured farewell revision and reproduce its behavioural results.",
+        "scenarios": [
+          "[AC0002.1] A correct submission passes all five greeting and farewell scenarios.",
+          "[AC0002.2] A submission that ignores the custom phrase fails only that scenario.",
+          "[AC0002.3] A previously passing greeting that fails in the submission is identified as a regression.",
+          "[AC0002.4] Replaying the saved revision reproduces its scenario outcomes without contacting Claude."
+        ]
+      }
+    ],
+    "planSnapshot": ".katatay/local/codex_vanilla-farewell/plans/20261205T200507.269Z_Cdovruz4hW7duOgLgQItU68qaDNUkQANOgTPZm2vTy0.md",
+    "baseline": "5466dcab6df6e0821f82bc6f0900a4436bacbdbb"
+  },
+  "branch": "codex/vanilla-farewell"
+}

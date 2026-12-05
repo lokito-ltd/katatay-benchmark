@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "seq": 15,
+  "prev": "aa1fe7c7c8a911ba3b695cdd153d4331369c0f8dbfd93207140a405e7d2c6472",
+  "ts": "2026-12-05T20:41:15.454Z",
+  "event": "declared",
+  "payload": {
+    "treeFingerprint": "6382ebd15221f8acb5de287aa633ef975a50d3073825bf224ff05f22a1397609",
+    "note": null,
+    "gaps": {
+      "uncoveredLines": 0,
+      "uncaughtMutants": 27
+    },
+    "summary": [
+      "prediction: exact · protected files: 8 · risk: LOW",
+      "AC scenarios: 9 added, 0 reworded, 0 retired",
+      "tests: 38 added, 0 modified, 0 removed",
+      "change coverage 100% (208 of 208 lines) · mutants: 297 caught, 13 survived, 14 unproved (earlier tree)",
+      "follow-ups +0 −0 · code +377 −0 lines",
+      "2 setup warnings"
+    ],
+    "changeReportSnapshot": ".katatay/local/codex_vanilla-farewell/change-report/20261205T204115.448Z_RZe9Ghx-8v6ubA4TcJHMiP4sReD4OPwa8ftjPjrkPUQ.json"
+  }
+}

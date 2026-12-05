@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 12,
+  "prev": "f75a4f5ed6d901b0e4a01d820b7548ef2aa3f6cfcf970c0b8e47898cacc482fa",
+  "ts": "2026-12-05T20:36:31.921Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 11,
+    "summary": "All 32 tests passed, including the on-disk checkpoint redaction regression. Add focused checks for exclusive report creation, repeat runs in one store, deterministic source digests and cleanup. Collect coverage from the CLI child process. Mutation testing reached its five-minute limit, with 297 killed, 13 surviving and 14 reached by no test in the reported results.",
+    "analysisSnapshot": ".katatay/local/codex_vanilla-farewell/checks-analysis/20261205T203631.917Z_81_Ufy2GKBJS3MD3Fw8ZGuPK2qeZbiqDTGwgzqRnA0c.txt"
+  }
+}
