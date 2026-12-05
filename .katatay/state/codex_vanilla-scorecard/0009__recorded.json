@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "seq": 9,
+  "prev": "03c6b595648e8329847df72a8246e59b07e84dbdfb50b83c6e38bc01f7e91a68",
+  "ts": "2026-12-05T21:23:41.867Z",
+  "event": "recorded",
+  "payload": {
+    "treeFingerprint": "52c81a0f6e09546c7820aefb60f4f8631c8578514312bcf3fd4bbf65b8d4bf3c",
+    "changes": "559de487fd4033cb6a320c4a8b17dcd67ebf8f191e35da91fe9a12a99fa67878",
+    "files": [
+      "requirements/changes/20261205T212303.303Z__vanilla_farewell_scorecard.md"
+    ]
+  }
+}

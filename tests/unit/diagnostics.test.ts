@@ -42,7 +42,9 @@ test('records the missing token separately from an unchanged capture and missing
   vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', undefined);
   expect(await main(['--workflow','vanilla','--workload','farewell'])).toBe(1);
   const calls = await readFile(join(bin, 'calls'), 'utf8');
-  expect(calls).not.toMatch(/"(?:build|inspect|exec)"/);
+  const commands: string[][] = calls.trim().split('\n').map(line => JSON.parse(line));
+  expect(commands.filter(args => args[0] === 'build')).toEqual([['build', '-q', expect.stringMatching(/\/image$/)]]);
+  expect(calls).not.toMatch(/"(?:inspect|exec|--detach)"/);
   const [id] = await readdir(join(store,'runs'));
   const result = await json(join(store,'runs',id,'result.json'));
   expect(result.errors, JSON.stringify(result.baseline)).toEqual([]);
@@ -119,6 +121,9 @@ test('fails closed on wrong session and unexpected models while preserving repor
   expect(parse([event,{...event,message:{model:'<synthetic>'}},{...event,parent_tool_use_id:'child',message:{model:'aux'}},result]))
     .toMatchObject({status:'completed',models:[model],usage:{input_tokens:0}});
   expect(parse([event,{...result,session_id:'other'}]).status).toBe('session_mismatch');
+  expect(parse([event, { ...result, total_cost_usd: 0.125 }]).reportedCostUsd).toBe(0.125);
+  expect(parse([event, { ...result, total_cost_usd: 0 }]).reportedCostUsd).toBe(0);
+  expect(parse([event, result]).reportedCostUsd).toBeNull();
   expect(parse([result]).status).toBe('model_mismatch');
   expect(parse([event,{...event,message:{model:'other'}},result]).status).toBe('model_mismatch');
   expect(parse([{...event,message:{model:'other'}},result]).status).toBe('model_mismatch');

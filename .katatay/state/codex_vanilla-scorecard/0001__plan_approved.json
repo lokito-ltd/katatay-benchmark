@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "seq": 1,
+  "prev": null,
+  "ts": "2026-12-05T20:59:38.339Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "a7fabd8c78361274286f7ba1364dec5070c1caa3d3a940a334dba5b3378eabca",
+    "testOnly": false,
+    "requirementChanges": [
+      {
+        "id": "AC0003",
+        "status": "active",
+        "statement": "The operator can independently measure the participant's tests on a submitted farewell revision.",
+        "scenarios": [
+          "[AC0003.1] A submission passing all five private scenarios reports both failing participant tests by name.",
+          "[AC0003.2] A suite collecting zero tests is distinguishable from a suite that fails to start.",
+          "[AC0003.3] Changed-line and changed-branch coverage counts come from participant tests alone.",
+          "[AC0003.4] A failing participant suite gives a reason why mutation was unmeasured.",
+          "[AC0003.5] A completed mutation measurement with zero survivors retains its measured total."
+        ]
+      },
+      {
+        "id": "AC0004",
+        "status": "active",
+        "statement": "The operator can retrieve and reproduce the vanilla farewell scorecard for a captured submission.",
+        "scenarios": [
+          "[AC0004.1] One vanilla launch saves behavioural results, participant measurements and delivery cost for the captured revision.",
+          "[AC0004.2] A credential-free replay measures the saved submission and preserves the original report.",
+          "[AC0004.3] A participant measurement infrastructure failure leaves the completed behavioural results retrievable."
+        ]
+      }
+    ],
+    "planSnapshot": ".katatay/local/codex_vanilla-scorecard/plans/20261205T205938.336Z_p_q9jHg2EnQob3uhNk3sUHDByqPTqUCjNNulszeOq8o.md",
+    "baseline": "f39804fccb034c7c0633912a371a37feb876190b"
+  },
+  "branch": "codex/vanilla-scorecard"
+}

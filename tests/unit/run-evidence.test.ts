@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir, realpath, rm, stat, writeFile } from 'node:fs
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { launch, main, replay } from '../../src/bench.ts';
+import * as measurements from '../../src/evaluation/participant.ts';
 import * as evaluator from '../../src/evaluation/score.ts';
 import type { Observation } from '../../src/evaluation/scenarios.ts';
 import * as trajectory from '../../src/isolation/trajectory.ts';
@@ -43,6 +44,11 @@ test('separates delivery through capture from the two evaluations and replay', a
     now += seedOnly ? 20 : 35;
     return seedOnly ? baseline : submission;
   });
+  const measure = measurements.measureParticipant;
+  vi.spyOn(measurements, 'measureParticipant').mockImplementation(async (...args) => {
+    now += 45;
+    await measure(...args);
+  });
   const capture = trajectory.capture;
   vi.spyOn(trajectory, 'capture').mockImplementation(async (...args) => {
     now += 60;
@@ -56,7 +62,7 @@ test('separates delivery through capture from the two evaluations and replay', a
   const originalBytes = await readFile(file, 'utf8');
   const report = JSON.parse(originalBytes);
   expect(report).toMatchObject({
-    workflow: 'vanilla', workload: 'farewell', deliveryMs: 60, evaluatorMs: 55,
+    workflow: 'vanilla', workload: 'farewell', deliveryMs: 60, evaluatorMs: 100,
     completion: 'completed', recoveryWorkspace: null,
     pins: { nodeImage, claudeVersion: '2.1.316', model: 'claude-opus-4-6', vitest: '5.0.3' },
     benchmark: { sha: await checked('git', ['rev-parse', 'HEAD'], root), sourceDigest: expect.stringMatching(/^[0-9a-f]{64}$/) },
@@ -65,7 +71,7 @@ test('separates delivery through capture from the two evaluations and replay', a
   expect(originalBytes.endsWith('\n')).toBe(true);
   expect((await stat(file)).mode & 0o777).toBe(0o600);
   expect((await stat(dirname(report.remote))).mode & 0o777).toBe(0o700);
-  expect(await readdir(dirname(file))).toEqual(['result.json']);
+  expect((await readdir(dirname(file))).sort()).toEqual(['result.json', 'result.json.evidence']);
 
   await replay(store, report.runId);
   await replay(store, report.runId);
@@ -74,11 +80,11 @@ test('separates delivery through capture from the two evaluations and replay', a
   for (const name of replays) {
     expect(await json(join(dirname(file), name))).toMatchObject({
       runId: report.runId, submittedSha: report.snapshot.sha, benchmark: report.benchmark,
-      evaluatorMs: 35, evaluation: report.evaluation,
+      evaluatorMs: 80, evaluation: report.evaluation,
     });
   }
   expect(await readFile(file, 'utf8')).toBe(originalBytes);
-});
+}, 30000);
 
 test('rejects a manifest filed under a different run ID before starting evaluation', async () => {
   const dir = join(store, 'runs', '151981cf-8559-480b-a483-8bdf4234bac9');
@@ -114,6 +120,70 @@ test('returns a failing exit status if a completed submission cannot be evaluate
     snapshot: { status: 'captured' },
   });
 });
+
+test('replay exits unsuccessfully when the private evaluator alone is unavailable', async () => {
+  const score = vi.spyOn(evaluator, 'score').mockImplementation(async (_remote, _sha, seedOnly) => seedOnly ? baseline : submission);
+  const run = await launch(store);
+  const unavailable: Observation[] = [{ id: 'farewell.named', version: 1, status: 'unavailable', reason: 'evaluator offline' }];
+  score.mockResolvedValueOnce(unavailable);
+  vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', undefined);
+  expect(await main(['--replay', run.runId])).toBe(1);
+  const dir = join(store, 'runs', run.runId);
+  const [name] = (await readdir(dir)).filter(name => /^replay-.+\.json$/.test(name));
+  expect(await json(join(dir, name))).toMatchObject({
+    evaluation: { status: 'infrastructure_error', scenarios: unavailable },
+    participant: { suite: { status: 'passed' }, coverage: { status: 'measured' }, mutation: { status: 'measured' }, infrastructureErrors: [] },
+  });
+}, 30000);
+
+test('launch prints both sanitized diagnostics and bounds the container error while retaining raw stderr', async () => {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(evaluator, 'score').mockImplementation(async (_remote, _sha, seedOnly) => seedOnly ? baseline : submission);
+  vi.spyOn(participant, 'develop').mockRejectedValueOnce(new Error('development: local-fixture-token'));
+  const tail = 'diagnostic'.repeat(200);
+  const stderr = 'discarded prefix' + tail + '  ';
+  await writeFile(join(store, 'bin', 'suite-response.json'), JSON.stringify({ code: 125, stdout: '', stderr }));
+  expect(await main(args)).toBe(1);
+  const report = await json(await reportFile());
+  const developmentError = 'Error: development: [redacted]';
+  const containerError = 'Error: suite container exited 125: ' + tail;
+  expect(report.errors).toEqual([developmentError]);
+  expect(report.participant.infrastructureErrors).toEqual([containerError]);
+  expect(log).toHaveBeenLastCalledWith('infrastructure_error', report.snapshot, report.evaluation.active, [developmentError, containerError]);
+  expect((await json(report.participant.raw.suite)).stderr).toBe(stderr + '\n');
+}, 20000);
+
+test('a failed participant test with missing V8 evidence is retained on an unsuccessful CLI launch', async () => {
+  vi.spyOn(evaluator, 'score').mockResolvedValue(baseline);
+  const suite = {
+    numTotalTests: 1, numPassedTests: 0, numFailedTests: 1, numPendingTests: 0, numTodoTests: 0, numFailedTestSuites: 1,
+    testResults: [{ name: '/tmp/product/src/greeting.test.ts', message: '',
+      assertionResults: [{ status: 'failed', fullName: 'greets a visitor' }] }],
+  };
+  await writeFile(join(store, 'bin', 'suite-response.json'), JSON.stringify({
+    code: 0, stderr: '', stdout: JSON.stringify({ exitCode: 1, suite, coverage: null }),
+  }));
+  expect(await main(args)).toBe(1);
+  const report = await json(await reportFile());
+  expect(report.evaluation).toMatchObject({ status: 'scored', active: { passed: 2, total: 2 } });
+  const reason = 'Error: V8 produced no coverage report';
+  expect(report.participant).toMatchObject({
+    suite: { status: 'failed', passed: 0, failed: 1, skipped: 0, failingNames: ['src/greeting.test.ts::greets a visitor'] },
+    coverage: { status: 'unavailable', reason },
+    mutation: { status: 'unavailable', reason: 'Participant suite failed' },
+    infrastructureErrors: [reason],
+  });
+}, 20000);
+
+test('a measurement container failure after a complete session yields a failing launch exit and a usable report', async () => {
+  vi.spyOn(evaluator, 'score').mockImplementation(async (_remote, _sha, seedOnly) => seedOnly ? baseline : submission);
+  await writeFile(join(store, 'bin', 'suite-response.json'), JSON.stringify({ code: 125, stdout: '', stderr: 'offline' }));
+  expect(await main(args)).toBe(1);
+  expect(await json(await reportFile())).toMatchObject({
+    completion: 'completed', snapshot: { status: 'captured' }, evaluation: { status: 'scored', scenarios: submission },
+    errors: [], participant: { infrastructureErrors: ['Error: suite container exited 125: offline'] },
+  });
+}, 20000);
 
 test('removes scratch when seed initialization fails before there is a product to recover', async () => {
   vi.spyOn(trajectory, 'initializeTrajectory').mockRejectedValueOnce(new Error('seed unavailable'));
@@ -182,7 +252,7 @@ test('two launches in one store retain independently retrievable revisions and r
     });
   }
   expect(await readFile(firstFile)).toEqual(before);
-});
+}, 30000);
 
 test('finishes cleanup if the scratch directory has already been removed', async () => {
   vi.spyOn(trajectory, 'initializeTrajectory').mockImplementationOnce(async (_remote, scratch) => {
@@ -193,3 +263,33 @@ test('finishes cleanup if the scratch directory has already been removed', async
   expect(result.errors).toEqual(['Error: seed unavailable']);
   expect(await json(await reportFile())).toMatchObject({ runId: result.runId, recoveryWorkspace: null });
 });
+
+
+test('replays an earlier manifest with no starting SHA and explains its unavailable change measurements', async () => {
+  vi.spyOn(evaluator, 'score').mockImplementation(async (_remote, _sha, seedOnly) => seedOnly ? baseline : submission);
+  const run = await launch(store);
+  const file = await reportFile();
+  const older = await json(file);
+  delete older.startingSha;
+  delete older.participant;
+  older.pins = { ...older.pins, vitest: 'previous Vitest version' };
+  older.benchmark = { sha: 'original-benchmark', sourceDigest: 'original-digest' };
+  const bytes = JSON.stringify(older);
+  await writeFile(file, bytes);
+  vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', undefined);
+  expect(await main(['--replay', run.runId])).toBe(0);
+  const [name] = (await readdir(dirname(file))).filter(name => /^replay-.+\.json$/.test(name));
+  const saved = await json(join(dirname(file), name));
+  expect(saved.evaluation).toEqual(older.evaluation);
+  expect(saved.startingSha).toBeNull();
+  expect(saved.submittedSha).toBe(older.snapshot.sha);
+  expect(saved.developmentBenchmark).toEqual(older.benchmark);
+  expect(saved.pins).toEqual(older.pins);
+  expect(saved.measurementPins).toEqual({ nodeImage, vitest: '5.0.3', coverageV8: '5.0.3', stryker: '10.0.0' });
+  expect(saved.benchmark.sha).toBe(await checked('git', ['rev-parse', 'HEAD'], root));
+  expect(saved.participant.suite.status).toBe('passed');
+  const missing = { status: 'unavailable', reason: 'Original run has no starting SHA' };
+  expect(saved.participant.coverage).toEqual(missing);
+  expect(saved.participant.mutation).toEqual(missing);
+  expect(await readFile(file, 'utf8')).toBe(bytes);
+}, 20000);
