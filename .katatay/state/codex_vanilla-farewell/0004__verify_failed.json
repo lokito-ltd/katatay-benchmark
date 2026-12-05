@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "seq": 4,
+  "prev": "4f2397233e2656ad1e889eb4a959aabc228820c7f12b251c8b429a2822db6480",
+  "ts": "2026-12-05T20:15:22.737Z",
+  "event": "verify_failed",
+  "payload": {
+    "treeFingerprint": "9df1114feeff35359a4a3579add1d32e2afca0d27146dc2eb120de06ea64c560",
+    "baseline": "5466dcab6df6e0821f82bc6f0900a4436bacbdbb",
+    "rulebookFingerprint": "ce35f277dc8698b91fd7a391bae8b37d81c9da8bdad9209efe965011cc91d59a",
+    "tail": "\u001b[2m   Duration \u001b[22m 13.47s\u001b[2m (tests 99%)\u001b[22m\n\n\u001b[91m16:15:22 (19720) ERROR DryRunExecutor\u001b[39m One or more tests failed in the initial test run:\n\trecords the missing token separately from an unchanged capture and missing exports\n\t\texpected { …(20) } to match object { …(5) }\n(21 matching properties omitted from actual)\n\u001b[91m16:15:22 (19720) ERROR Stryker\u001b[39m There were failed tests in the initial test run.\nA test failed in Stryker's first pass, before any mutant was planted, so nothing could be measured. Stryker's log above names the test. A test that passes under the rulebook's test command and fails here usually needs something Stryker's sandbox copy of the repository lacks.\n(Stryker: There were failed tests in the initial test run.)\nMutation testing failed before it could say anything:\n  adapter: mutate (`npm run --silent mutate`) exited with 3, which means it crashed: only 0, 1 and 2 are results. That is the command failing, not a result, so nothing was concluded from it.\n  \u001b[91m16:15:22 (19720) ERROR DryRunExecutor\u001b[39m One or more tests failed in the initial test run:\n  …\n  (21 matching properties omitted from actual)\n  \u001b[91m16:15:22 (19720) ERROR Stryker\u001b[39m There were failed tests in the initial test run.\n  A test failed in Stryker's first pass, before any mutant was planted, so nothing could be measured. Stryker's log above names the test. A test that passes under the rulebook's test command and fails here usually needs something Stryker's sandbox copy of the repository lacks.\n  (Stryker: There were failed tests in the initial test run.)\nmutation — mutation check broke\n\nverify: failed at mutation.",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/all.xml",
+            "snapshot": ".katatay/local/codex_vanilla-farewell/junit/20261205T201518.842Z_jIiOQdh_7X0FHlW4NW3FNaUUta2bmhIK072HdDRxE-Y.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/codex_vanilla-farewell/junit/analysis/20261205T201518.863Z_dv6SoB5uzf7PLS8j6EmoWlajhgN2neuosjy18c8i5Cc.json"
+          }
+        ],
+        "summary": {
+          "total": 22,
+          "passed": 22,
+          "failed": 0,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "coverage",
+        "status": "ok",
+        "reason": "every folder is at or above its minimum",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw LCOV coverage",
+            "snapshot": ".katatay/local/codex_vanilla-farewell/coverage/20261205T201519.122Z_M6kSZdZnJ46JVWFc62QWoKkV0Af4dyNgIBjGrkuzr5A.lcov"
+          },
+          {
+            "role": "analysis",
+            "title": "Coverage thresholds and changed lines",
+            "snapshot": ".katatay/local/codex_vanilla-farewell/coverage/20261205T201519.123Z_ETaDwKf6bJ6J3rAAqj5P2RN3m0g0DII3gxjJRXNEAeQ.json"
+          }
+        ],
+        "summary": {
+          "folders": [
+            {
+              "folder": "src/",
+              "lines": {
+                "percent": 99,
+                "target": 90
+              },
+              "branches": {
+                "percent": 94.4,
+                "target": 85
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "mutation",
+        "status": "failed",
+        "reason": "mutation check broke",
+        "evidence": [],
+        "summary": {
+          "diagnostics": "Mutation testing failed before it could say anything:\n  adapter: mutate (`npm run --silent mutate`) exited with 3, which means it crashed: only 0, 1 and 2 are results. That is the command failing, not a result, so nothing was concluded from it.\n  \u001b[91m16:15:22 (19720) ERROR DryRunExecutor\u001b[39m One or more tests failed in the initial test run:\n  …\n  (21 matching properties omitted from actual)\n  \u001b[91m16:15:22 (19720) ERROR Stryker\u001b[39m There were failed tests in the initial test run.\n  A test failed in Stryker's first pass, before any mutant was planted, so nothing could be measured. Stryker's log above names the test. A test that passes under the rulebook's test command and fails here usually needs something Stryker's sandbox copy of the repository lacks.\n  (Stryker: There were failed tests in the initial test run.)"
+        }
+      },
+      {
+        "name": "harness-version",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "git-secrets",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      }
+    ]
+  }
+}

@@ -15,3 +15,11 @@ A run needs an isolated participant workspace, a separately controlled destinati
 Use Node 26.12.0, npm 11.20.0 and the external Katatay 0.2.0 distribution (schema 1) on PATH. Install project dependencies with `npm ci`. Run `npm run typecheck` and `npm test`. The baseline greeting exercises the setup checks. Katatay governs changes to this repository. Present each requirement and its public acceptance scenarios in a plan before changing the implementation.
 
 Keep strict TypeScript in `src/`, Vitest tests in `tests/`, public requirement evidence in `tests/acceptance/` and slow tests in `tests/slow/`. The V8 coverage floors for `src/` are 90% lines and 85% branches. Stryker mutates changed lines with a 300-second budget. The project uses the reporters shipped with its pinned external harness. Keep secret suites, their credentials and their results outside participant environments.
+
+## Vanilla farewell pilot
+
+Run `npm run bench -- --workflow vanilla --workload farewell` with Colima or another local Docker engine running. Supply the subscription token to the launching process through `CLAUDE_CODE_OAUTH_TOKEN`. The runner builds the pinned Claude Code image, sends the two versioned prompts in one session, captures the product revision, and prints the path to its JSON report. Each invocation starts a new trajectory.
+
+The default private store is `~/.local/share/katatay-benchmark`. To choose another location, set `FAREWELL_STORE` to a directory outside the checkout that the Docker engine can bind-mount. The report identifies the bare remote and both product revisions. A product scenario failure is a measured outcome. Session and infrastructure failures have their own statuses.
+
+Run `npm run bench -- --replay <run-id>` against the same store to score the submitted revision again. Each replay writes its own file beside the original report. The pilot currently measures the two seed greetings and three farewell scenarios. Participant-suite, coverage and mutation measurements are the next roadmap change.

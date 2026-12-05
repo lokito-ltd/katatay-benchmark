@@ -1,0 +1,143 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { dirname, join, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+import { initializeTrajectory, capture, checkout } from './isolation/trajectory.ts';
+import { develop, claudeVersion, ContainerStopError, model } from './operator/session.ts';
+import { score } from './evaluation/score.ts';
+import { summarize, type Observation } from './evaluation/scenarios.ts';
+import { checked, nodeImage, root, workload } from './process.ts';
+
+async function save(path: string, value: unknown) {
+  const temporary = path + '.' + randomUUID();
+  await writeFile(temporary, JSON.stringify(value, null, 2) + '\n', { mode: 0o600, flag: 'wx' });
+  await rename(temporary, path);
+}
+
+export async function evidenceRoot() {
+  const dir = resolve(process.env.FAREWELL_STORE ?? join(homedir(), '.local/share/katatay-benchmark'));
+  const repository = await realpath(root);
+  let ancestor = dir;
+  while (!(await realpath(ancestor).catch(() => null))) ancestor = dirname(ancestor);
+  const canonical = resolve(await realpath(ancestor), '.' + sep + dir.slice(ancestor.length));
+  if (canonical === repository || canonical.startsWith(repository + sep)) throw new Error('Evidence must be outside the benchmark checkout');
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  return realpath(dir);
+}
+
+async function provenance() {
+  const sha = await checked('git', ['rev-parse', 'HEAD'], root);
+  // Hash the actual runner, workload and dependency pins, including uncommitted work on a governed branch.
+  const list = await checked('git', ['ls-files', '-co', '--exclude-standard', '-z', '--',
+    'src', 'workloads/farewell', 'package.json', 'package-lock.json'], root);
+  const hash = createHash('sha256');
+  for (const file of list.split('\0').filter(Boolean).sort()) {
+    const bytes = await readFile(join(root, file));
+    hash.update(file).update('\0').update(createHash('sha256').update(bytes).digest());
+  }
+  return { sha, sourceDigest: hash.digest('hex') };
+}
+
+export async function launch(store: string, credential = process.env.CLAUDE_CODE_OAUTH_TOKEN) {
+  const runId = randomUUID();
+  const stepId = randomUUID();
+  const trajectoryId = randomUUID();
+  const dir = join(store, 'runs', runId);
+  const remote = join(store, 'trajectories', trajectoryId + '.git');
+  await mkdir(dirname(remote), { recursive: true, mode: 0o700 });
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  const scratch = await realpath(await mkdtemp(join(dir, 'work-')));
+  const result = {
+    runId, stepId, trajectoryId, workflow: 'vanilla', workload: 'farewell', remote,
+    benchmark: await provenance(), pins: { nodeImage, claudeVersion, model, vitest: '5.0.3' },
+    credentialAvailable: Boolean(credential), startingSha: null as string | null,
+    developmentImage: null as string | null, baseline: [] as Observation[],
+    session: null as Awaited<ReturnType<typeof develop>> | null,
+    completion: 'not_started', snapshot: { status: 'unavailable', sha: null as string | null },
+    evaluation: null as ReturnType<typeof summarize> | null, errors: [] as string[],
+    recoveryWorkspace: null as string | null, deliveryMs: null as number | null, evaluatorMs: 0,
+  };
+  function recordError(error: unknown) {
+    const message = String(error);
+    result.errors.push(credential ? message.replaceAll(credential, '[redacted]') : message);
+  }
+
+  const file = join(dir, 'result.json');
+  await save(file, result);
+  console.log('Run evidence:', file);
+  try {
+    result.startingSha = await initializeTrajectory(remote, scratch);
+    const baselineStart = performance.now();
+    result.baseline = await score(remote, result.startingSha, true);
+    result.evaluatorMs = Math.round(performance.now() - baselineStart);
+    if (result.baseline.some(s => s.status !== 'passed')) throw new Error('Seed greeting evaluation failed');
+    const tree = await checkout(remote, join(scratch, 'checkout'), result.startingSha);
+    if (credential) {
+      const tag = 'katatay-farewell:' + claudeVersion;
+      await checked('docker', ['build', '-q', '-t', tag, workload]);
+      result.developmentImage = await checked('docker', ['image', 'inspect', '--format', '{{.Id}}', tag]);
+    }
+    const started = performance.now();
+    try {
+      if (!credential) result.completion = 'missing_credential';
+      else {
+        result.session = await develop(tree.files, credential, result.developmentImage!);
+        result.completion = result.session.status;
+      }
+    } catch (error) {
+      result.completion = 'infrastructure_error';
+      if (error instanceof ContainerStopError) throw error;
+      recordError(error);
+    }
+    result.snapshot = await capture(tree, result.startingSha, stepId, credential);
+    result.deliveryMs = Math.round(performance.now() - started);
+    await save(file, result);
+    const evaluatorStart = performance.now();
+    result.evaluation = summarize(await score(remote, result.snapshot.sha!, false), result.baseline);
+    result.evaluatorMs += Math.round(performance.now() - evaluatorStart);
+  } catch (error) {
+    recordError(error);
+    if (result.startingSha && !result.snapshot.sha) result.recoveryWorkspace = scratch;
+  } finally {
+    await save(file, result);
+    if (!result.recoveryWorkspace) await rm(scratch, { recursive: true, force: true });
+  }
+  return result;
+}
+
+export async function replay(store: string, id: string) {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)) throw new Error('Invalid run ID');
+  const dir = join(store, 'runs', id);
+  const original = JSON.parse(await readFile(join(dir, 'result.json'), 'utf8'));
+  if (original.runId !== id || !original.snapshot.sha) throw new Error('Run has no captured revision');
+  const started = performance.now();
+  const evaluation = summarize(await score(original.remote, original.snapshot.sha, false), original.baseline);
+  const file = join(dir, 'replay-' + randomUUID() + '.json');
+  await save(file, { runId: id, submittedSha: original.snapshot.sha, benchmark: await provenance(),
+    evaluatorMs: Math.round(performance.now() - started), evaluation });
+  console.log('Replay evidence:', file);
+  return evaluation;
+}
+
+export async function main(args: string[]) {
+  const { values } = parseArgs({ args, options: {
+    workflow: { type: 'string' }, workload: { type: 'string' }, replay: { type: 'string' },
+  } });
+  if (values.replay && Object.keys(values).length === 1) {
+    return (await replay(await evidenceRoot(), values.replay)).status === 'scored' ? 0 : 1;
+  }
+  if (values.workflow !== 'vanilla' || values.workload !== 'farewell' || values.replay !== undefined) {
+    throw new Error('Use --workflow vanilla --workload farewell or --replay <run-id>');
+  }
+  const result = await launch(await evidenceRoot());
+  console.log(result.completion, result.snapshot, result.evaluation?.active, result.errors);
+  return result.errors.length || result.evaluation?.status !== 'scored' || result.completion !== 'completed' ? 1 : 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main(process.argv.slice(2)).then(code => { process.exitCode = code }).catch(error => {
+    console.error(String(error)); process.exitCode = 1;
+  });
+}

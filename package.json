@@ -8,7 +8,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit --pretty false",
     "test": "JUNIT_REPORT=reports/junit/all.xml vitest run --coverage --reporter=default --reporter=\"$(ktty path)/src/adapters/typescript/vitest-junit-reporter.js\"",
-    "mutate": "node \"$(ktty path)/src/adapters/typescript/stryker-mutate.js\" --vitest-config vitest.mutate.config.ts --report-file reports/mutation.json"
+    "mutate": "node \"$(ktty path)/src/adapters/typescript/stryker-mutate.js\" --vitest-config vitest.mutate.config.ts --report-file reports/mutation.json",
+    "bench": "node src/bench.ts"
   },
   "devDependencies": {
     "@stryker-mutator/api": "10.0.0",

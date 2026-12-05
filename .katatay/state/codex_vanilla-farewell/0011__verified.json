@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "seq": 11,
+  "prev": "3c74036d337506a3a64b81cea77f86285c6142fc898e1a27b571d0665c50f9dd",
+  "ts": "2026-12-05T20:35:48.890Z",
+  "event": "verified",
+  "payload": {
+    "treeFingerprint": "fc0c902ebcc53caa8f078cbca0dccd2d51ec099b81f26ef6fe82e4dd60911019",
+    "baseline": "5466dcab6df6e0821f82bc6f0900a4436bacbdbb",
+    "rulebookFingerprint": "ce35f277dc8698b91fd7a391bae8b37d81c9da8bdad9209efe965011cc91d59a",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/all.xml",
+            "snapshot": ".katatay/local/codex_vanilla-farewell/junit/20261205T203046.993Z_bQTJwOqWY3yXMcq4f8nMMXlGIBFaZsuIfEAJVrrHc3M.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/codex_vanilla-farewell/junit/analysis/20261205T203047.014Z_UGCjdpJEJs86aldhOFXPYjQ4TMadfeVstcfLWG7VKFU.json"
+          }
+        ],
+        "summary": {
+          "total": 32,
+          "passed": 32,
+          "failed": 0,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "coverage",
+        "status": "ok",
+        "reason": "every folder is at or above its minimum",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw LCOV coverage",
+            "snapshot": ".katatay/local/codex_vanilla-farewell/coverage/20261205T203047.275Z_rO-wnQCwkt8IZyqQ4OafWNAdpAZ-IxFzWzoPMMeRgiw.lcov"
+          },
+          {
+            "role": "analysis",
+            "title": "Coverage thresholds and changed lines",
+            "snapshot": ".katatay/local/codex_vanilla-farewell/coverage/20261205T203047.276Z_h-2HvA4a6aux4h8dY5_2tMc5bQhQL1A_gpWqcQfmzBI.json"
+          }
+        ],
+        "summary": {
+          "folders": [
+            {
+              "folder": "src/",
+              "lines": {
+                "percent": 99,
+                "target": 90
+              },
+              "branches": {
+                "percent": 95.2,
+                "target": 85
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "mutation",
+        "status": "partial",
+        "reason": "Mutation measurement is incomplete: 374 mutants, 297 caught, 13 survived",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw mutation results",
+            "snapshot": ".katatay/local/codex_vanilla-farewell/mutation/raw/20261205T203548.218Z_TLDqL--Wr5QXtJgEMZPIz6DB6J7j1IhkIyWHqs5JKIg.json"
+          },
+          {
+            "role": "analysis",
+            "title": "Mutation findings and limitations",
+            "snapshot": ".katatay/local/codex_vanilla-farewell/mutation/findings/20261205T203548.219Z_mqdfLxf95dhrUlIEZEPK05DCJ1LHRzu401rK88yDLSI.json"
+          }
+        ],
+        "summary": {
+          "totalMutants": 374,
+          "killed": 297,
+          "survived": 13,
+          "unproved": 14,
+          "ignored": 50,
+          "errored": 0
+        }
+      },
+      {
+        "name": "harness-version",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      },
+      {
+        "name": "git-secrets",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "git-secrets output",
+            "snapshot": ".katatay/local/codex_vanilla-farewell/checks/raw/20261205T203548.790Z_Hkpic8myyIoHJrrxliHOMY3vowy7oZfQnL_yqB5DcC4.txt"
+          }
+        ],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      }
+    ],
+    "testFingerprint": "3723bb93de482b1870d3439487d96e0f57ab382a6916bf5c11c4ef29d58b4ef1",
+    "implementationFingerprint": "cf108f9ed8a301a7b6d55fb37fdbafe51f41d9b98593dac61847c70f25b607d5"
+  }
+}
