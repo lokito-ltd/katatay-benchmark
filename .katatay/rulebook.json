@@ -92,8 +92,7 @@
         ".node-version",
         "tsconfig.json",
         "vitest.config.ts",
-        "vitest.mutate.config.ts",
-        "tools/**"
+        "vitest.mutate.config.ts"
       ],
       "why": "These files control the toolchain and the evidence reported by verification."
     },
