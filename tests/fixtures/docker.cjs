@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const measurement = require('./measurement.cjs');
 const dir = __dirname;
 const args = process.argv.slice(2);
 const modeFile = path.join(dir, 'mode');
@@ -14,6 +15,8 @@ if (command === 'run' && args.includes('--detach')) {
   assert.deepEqual(args.slice(-3), ['sha256:fixture-image', 'sleep', 'infinity']);
   const mount = args.find(arg => arg.startsWith('type=bind,source='));
   fs.writeFileSync(path.join(dir, 'product'), mount.slice('type=bind,source='.length).split(',target=')[0]);
+} else if (command === 'run' && args.at(-2) === measurement.image) {
+  measurement.run(args);
 } else if (command === 'run') {
   if (mode === 'unavailable') { console.error('engine offline'); process.exit(125); }
   if (process.env.CLAUDE_CODE_OAUTH_TOKEN) throw new Error('Credential reached the evaluator');
@@ -21,6 +24,8 @@ if (command === 'run' && args.includes('--detach')) {
   const caller = fs.readFileSync(mounts[1], 'utf8').replace('/product/src/greeting.ts', path.join(mounts[0], 'src/greeting.ts'));
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', caller, 'caller', ...args.slice(-2)], {stdio:'inherit'});
   process.exit(child.status ?? 1);
+} else if (command === 'build' && args.length === 3 && args[1] === '-q') {
+  measurement.build(args[2]);
 } else if (command === 'build') {
   const context = args.at(-1);
   assert.deepEqual(args.slice(0, -1), ['build', '-q', '-t', 'katatay-farewell:2.1.316']);
@@ -36,6 +41,9 @@ if (command === 'run' && args.includes('--detach')) {
   if (!args.includes('--resume')) {
     const files = fs.readFileSync(path.join(dir, 'product'), 'utf8');
     fs.appendFileSync(path.join(files, 'src/greeting.ts'), "\nexport function farewell(name, phrase = 'Goodbye') { return phrase + ', ' + (name || 'world') + '!'; }\n");
+  }
+  if (args.includes('--resume') && fs.existsSync(path.join(dir, 'changes'))) {
+    fs.cpSync(path.join(dir, 'changes'), fs.readFileSync(path.join(dir, 'product'), 'utf8'), { recursive: true });
   }
   const events = fs.readFileSync(path.join(dir, 'turn'), 'utf8').replaceAll('SESSION', id);
   if (mode === 'incomplete') { console.log(events.replace('"is_error":false', '"is_error":true')); process.exit(1); }

@@ -19,6 +19,8 @@ export async function installDockerFixture(store: string) {
   const docker = join(bin, 'docker');
   await copyFile(fixture('docker.cjs'), docker);
   await chmod(docker, 0o700);
+  await copyFile(fixture('measurement.cjs'), join(bin, 'measurement.cjs'));
+  vi.stubEnv('FIXTURE_NODE_MODULES', fileURLToPath(new URL('../../node_modules', import.meta.url)));
   await copyFile(fixture('claude-turn.jsonl'), join(bin, 'turn'));
   vi.stubEnv('PATH', bin + ':' + process.env.PATH);
   vi.stubEnv('FAREWELL_STORE', store);

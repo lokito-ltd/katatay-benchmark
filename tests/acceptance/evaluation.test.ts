@@ -84,7 +84,7 @@ test('Replaying the saved revision reproduces its scenario outcomes without cont
   const cli = await run(process.execPath, [join(root, 'src/bench.ts'), '--replay', id]);
   expect(cli.code, cli.stderr).toBe(0);
   const files = await readdir(join(store,'runs',id));
-  const replayName = files.find(name => name.startsWith('replay-'));
+  const replayName = files.find(name => name.startsWith('replay-') && name.endsWith('.json'));
   expect(replayName).toMatch(/^replay-.+\.json$/);
   const replayPath = join(await realpath(store), 'runs', id, replayName!);
   expect(cli.stdout.trim()).toBe('Replay evidence: ' + replayPath);

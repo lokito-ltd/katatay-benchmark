@@ -70,7 +70,7 @@ test('the source digest includes named file bytes independently of Git listing o
   expect(await git('ls-files', '-co', '--exclude-standard', '-z')).not.toBe(firstOrder);
   await replay(store, id);
 
-  const reports = (await readdir(runDir)).filter(name => name.startsWith('replay-'));
+  const reports = (await readdir(runDir)).filter(name => name.startsWith('replay-') && name.endsWith('.json'));
   expect(reports).toHaveLength(2);
   for (const name of reports) {
     expect((await json(join(runDir, name))).benchmark.sourceDigest).toBe(expected);

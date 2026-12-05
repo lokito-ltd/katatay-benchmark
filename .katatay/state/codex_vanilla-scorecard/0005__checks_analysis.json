@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 5,
+  "prev": "c4b925b3134c697956f0a4c059d5333e1de2480701ee51eb6fc1a20c0eee14d2",
+  "ts": "2026-12-05T21:18:42.006Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 4,
+    "summary": "Add assertions for replay tool versions, replay exit status when only private evaluation fails, and the CLI diagnostics from both development and measurement failures. Exercise multi-digit Git hunks, dotted product filenames and disjoint changed lines across two files. Check the diagnostic length bound, red suites with missing coverage, and preservation of earlier results when a later stage fails. All 61 tests passed and every touched executable line ran. Repository mutation testing covered 227 of 363 mutants in 300 seconds, with 21 survivors. An operator rerun would be needed to measure the rest or confirm new tests kill the survivors.",
+    "analysisSnapshot": ".katatay/local/codex_vanilla-scorecard/checks-analysis/20261205T211842.002Z_CZsM4eQnzb104rAsASro94vrUyHGTcpIKB_Cnm6ShoY.txt"
+  }
+}

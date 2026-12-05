@@ -26,7 +26,8 @@ export function readTurn(output: Output, sessionId: string) {
   if (output.code !== 0 || final?.is_error || final?.subtype !== 'success') status = 'incomplete';
   else if (final.session_id !== sessionId) status = 'session_mismatch';
   else if (models.size !== 1 || !models.has(model)) status = 'model_mismatch';
-  return { status, sessionId: final?.session_id ?? null, models: [...models], usage, exitCode: output.code };
+  const reportedCostUsd = typeof final?.total_cost_usd === 'number' ? final.total_cost_usd : null;
+  return { status, sessionId: final?.session_id ?? null, models: [...models], usage, reportedCostUsd, exitCode: output.code };
 }
 
 export async function conductSession(send: (id: string, resume: boolean, prompt: string) => Promise<Output>) {
@@ -39,7 +40,7 @@ export async function conductSession(send: (id: string, resume: boolean, prompt:
       turns.push({ prompt, ...turn });
       if (turn.status !== 'completed') break;
     } catch {
-      turns.push({ prompt, sessionId: null, models: [], usage: {}, exitCode: null, status: 'interrupted' });
+      turns.push({ prompt, sessionId: null, models: [], usage: {}, reportedCostUsd: null, exitCode: null, status: 'interrupted' });
       break;
     }
   }

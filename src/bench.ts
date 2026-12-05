@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 import { initializeTrajectory, capture, checkout } from './isolation/trajectory.ts';
 import { develop, claudeVersion, ContainerStopError, model } from './operator/session.ts';
 import { score } from './evaluation/score.ts';
+import { measureParticipant, measurementPins, pendingMeasurements, type Measurements } from './evaluation/participant.ts';
 import { summarize, type Observation } from './evaluation/scenarios.ts';
 import { checked, nodeImage, root, workload } from './process.ts';
 
@@ -40,6 +41,26 @@ async function provenance() {
   return { sha, sourceDigest: hash.digest('hex') };
 }
 
+interface EvaluationRecord {
+  remote: string; startingSha: string | null; snapshot: { sha: string | null }; baseline: Observation[];
+  evaluatorMs: number; evaluation: ReturnType<typeof summarize> | null; participant: Measurements;
+}
+
+async function evaluate(record: EvaluationRecord, file: string) {
+  const started = performance.now();
+  const previous = record.evaluatorMs;
+  async function checkpoint() {
+    record.evaluatorMs = previous + Math.round(performance.now() - started);
+    await save(file, record);
+  }
+  const sha = record.snapshot.sha!;
+  record.evaluation = summarize(await score(record.remote, sha, false), record.baseline);
+  await checkpoint();
+  await measureParticipant(record.remote, record.startingSha, sha, file + '.evidence', record.participant, checkpoint);
+  await checkpoint();
+  return record.evaluation;
+}
+
 export async function launch(store: string, credential = process.env.CLAUDE_CODE_OAUTH_TOKEN) {
   const runId = randomUUID();
   const stepId = randomUUID();
@@ -51,12 +72,12 @@ export async function launch(store: string, credential = process.env.CLAUDE_CODE
   const scratch = await realpath(await mkdtemp(join(dir, 'work-')));
   const result = {
     runId, stepId, trajectoryId, workflow: 'vanilla', workload: 'farewell', remote,
-    benchmark: await provenance(), pins: { nodeImage, claudeVersion, model, vitest: '5.0.3' },
+    benchmark: await provenance(), pins: { nodeImage, claudeVersion, model, ...measurementPins },
     credentialAvailable: Boolean(credential), startingSha: null as string | null,
     developmentImage: null as string | null, baseline: [] as Observation[],
     session: null as Awaited<ReturnType<typeof develop>> | null,
     completion: 'not_started', snapshot: { status: 'unavailable', sha: null as string | null },
-    evaluation: null as ReturnType<typeof summarize> | null, errors: [] as string[],
+    evaluation: null as ReturnType<typeof summarize> | null, participant: pendingMeasurements(), errors: [] as string[],
     recoveryWorkspace: null as string | null, deliveryMs: null as number | null, evaluatorMs: 0,
   };
   function recordError(error: unknown) {
@@ -94,9 +115,7 @@ export async function launch(store: string, credential = process.env.CLAUDE_CODE
     result.snapshot = await capture(tree, result.startingSha, stepId, credential);
     result.deliveryMs = Math.round(performance.now() - started);
     await save(file, result);
-    const evaluatorStart = performance.now();
-    result.evaluation = summarize(await score(remote, result.snapshot.sha!, false), result.baseline);
-    result.evaluatorMs += Math.round(performance.now() - evaluatorStart);
+    await evaluate(result, file);
   } catch (error) {
     recordError(error);
     if (result.startingSha && !result.snapshot.sha) result.recoveryWorkspace = scratch;
@@ -112,13 +131,13 @@ export async function replay(store: string, id: string) {
   const dir = join(store, 'runs', id);
   const original = JSON.parse(await readFile(join(dir, 'result.json'), 'utf8'));
   if (original.runId !== id || !original.snapshot.sha) throw new Error('Run has no captured revision');
-  const started = performance.now();
-  const evaluation = summarize(await score(original.remote, original.snapshot.sha, false), original.baseline);
   const file = join(dir, 'replay-' + randomUUID() + '.json');
-  await save(file, { runId: id, submittedSha: original.snapshot.sha, benchmark: await provenance(),
-    evaluatorMs: Math.round(performance.now() - started), evaluation });
+  const record = { ...original, submittedSha: original.snapshot.sha, startingSha: original.startingSha ?? null,
+    developmentBenchmark: original.benchmark, benchmark: await provenance(), measurementPins: { nodeImage, ...measurementPins },
+    evaluatorMs: 0, evaluation: null, participant: pendingMeasurements() };
+  const evaluation = await evaluate(record, file);
   console.log('Replay evidence:', file);
-  return evaluation;
+  return { ...evaluation, participant: record.participant };
 }
 
 export async function main(args: string[]) {
@@ -126,14 +145,16 @@ export async function main(args: string[]) {
     workflow: { type: 'string' }, workload: { type: 'string' }, replay: { type: 'string' },
   } });
   if (values.replay && Object.keys(values).length === 1) {
-    return (await replay(await evidenceRoot(), values.replay)).status === 'scored' ? 0 : 1;
+    const replayed = await replay(await evidenceRoot(), values.replay);
+    return replayed.status === 'scored' && !replayed.participant.infrastructureErrors.length ? 0 : 1;
   }
   if (values.workflow !== 'vanilla' || values.workload !== 'farewell' || values.replay !== undefined) {
     throw new Error('Use --workflow vanilla --workload farewell or --replay <run-id>');
   }
   const result = await launch(await evidenceRoot());
-  console.log(result.completion, result.snapshot, result.evaluation?.active, result.errors);
-  return result.errors.length || result.evaluation?.status !== 'scored' || result.completion !== 'completed' ? 1 : 0;
+  console.log(result.completion, result.snapshot, result.evaluation?.active, [...result.errors, ...result.participant.infrastructureErrors]);
+  return result.errors.length || result.participant.infrastructureErrors.length ||
+    result.evaluation?.status !== 'scored' || result.completion !== 'completed' ? 1 : 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

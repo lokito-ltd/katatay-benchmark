@@ -2,7 +2,7 @@ import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { root } from '../../src/process.ts';
-import { tempStore } from '../support/store.ts';
+import { installDockerFixture, tempStore, trajectory } from '../support/store.ts';
 
 vi.mock('../../src/evaluation/score.ts', () => ({
   score: vi.fn(async () => [{ id: 'greeting.named', version: 1, status: 'passed' }]),
@@ -33,19 +33,21 @@ afterEach(async () => {
 async function startCli(...args: string[]) {
   process.argv = [process.execPath, join(root, 'src/bench.ts'), ...args];
   await import('../../src/bench.ts');
-  await vi.waitFor(() => expect(process.exitCode).toBeDefined());
+  await vi.waitFor(() => expect(process.exitCode).toBeDefined(), { timeout: 10000 });
 }
 
 test('the entry point sets exit zero after the replay report is available', async () => {
   const id = '6fe7bfc1-4f86-4433-be8d-4e128968393d';
   const dir = join(store, 'runs', id);
+  await installDockerFixture(store);
+  const { remote, sha } = await trajectory(store);
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, 'result.json'), JSON.stringify({
-    runId: id, remote: 'fixture', snapshot: { sha: 'fixture-revision' }, baseline: [],
+    runId: id, remote, startingSha: sha, snapshot: { sha }, baseline: [],
   }));
   await startCli('--replay', id);
   expect(process.exitCode).toBe(0);
-  expect((await readdir(dir)).filter(name => name.startsWith('replay-'))).toHaveLength(1);
+  expect((await readdir(dir)).filter(name => name.startsWith('replay-') && name.endsWith('.json'))).toHaveLength(1);
 });
 
 test('the entry point reports a rejected invocation through stderr and exit status', async () => {

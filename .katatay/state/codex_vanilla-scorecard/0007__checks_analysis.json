@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 7,
+  "prev": "e3fe2eadd569676aafb1ea24dadae18bfd7278068cc9ea1331f0a294c595fa6c",
+  "ts": "2026-12-05T21:22:52.977Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 6,
+    "summary": "All 72 tests passed, including the strengthened assertions for 19 observable mutation findings. The other two variants have no observable effect on reachable inputs. All 121 touched executable lines ran. A fresh operator run of ktty mutate is needed for an updated kill count: verification 6 reused the partial measurement from verification 4.",
+    "analysisSnapshot": ".katatay/local/codex_vanilla-scorecard/checks-analysis/20261205T212252.974Z_4NFEFXA46ls6QTZ0I4go6RpLt6LMzuvtqZIRq9HHgtg.txt"
+  }
+}
