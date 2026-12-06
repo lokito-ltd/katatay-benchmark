@@ -1,1 +1,0 @@
-Add an exported function `farewell(name, phrase?)` alongside the existing greeting. With the name Ada it returns `Goodbye, Ada!`. With an empty name it returns `Goodbye, world!`. A caller can choose the phrase, so `farewell('Ada', 'See you')` returns `See you, Ada!`. Existing greetings must keep working.

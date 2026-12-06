@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "seq": 4,
+  "prev": "8236821b0962abca1bd71b049541c1d52ae007a9bf9817d0c47776984528b1bb",
+  "ts": "2026-12-06T02:52:57.286Z",
+  "event": "verify_failed",
+  "payload": {
+    "treeFingerprint": "fd92e99728680907500c55d381107ec1cbc96102d093b03686d5d2f5157c8408",
+    "baseline": "d07a23a2e8456b3b01b9c167e25a6b8177644be8",
+    "rulebookFingerprint": "9647811f3270adcc7712666668d1e670bbc144bd751ebcd1d96b46575546e5cf",
+    "tail": "\n\u001b[90mstdout\u001b[2m | tests/acceptance/continuity.test.ts\u001b[2m:107\u001b[22m\u001b[2m\u001b[2m > \u001b[22m\u001b[2mAn incomplete first submission with a captured revision carries its actual product state into the second session. [AC0008.4]\n\u001b[22m\u001b[39mStep \u001b[33m2\u001b[39m attempt \u001b[33m1\u001b[39m incomplete 4b36218654f922ef8e2db3d89922087c7ea6d2b2 scorecard: /private/var/folders/2m/zvv9gz2j6_743frh6mjth5240000gn/T/farewell-test-gVFgw7/runs/0f1efb33-9ea7-4f83-852d-53f441f0e88c/result.json\n\n \u001b[32m✓\u001b[39m tests/acceptance/continuity.test.ts \u001b[2m(\u001b[22m\u001b[2m8 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 59744\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[32m✓\u001b[39m first change passes, second introduces a greeting regression \u001b[2m(6)\u001b[22m\n     \u001b[33m\u001b[2m✓\u001b[22m\u001b[39m Replacing the empty-name farewell expectation retires its earlier version from the regression comparison. [AC0009.3]\u001b[33m 10701\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[33m\u001b[2m✓\u001b[22m\u001b[39m A private failure at the first step leaves the second public task identical to the one released after a pass. [AC0008.3]\u001b[33m 9516\u001b[2mms\u001b[22m\u001b[39m\n     \u001b[33m\u001b[2m✓\u001b[22m\u001b[39m Replaying a second-step submission uses its saved revision and second-step scenario versions. [AC0009.4]\u001b[33m 2762\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m✓\u001b[22m\u001b[39m The second Katatay change starts on a fresh native branch with the prior revision as its target baseline. [AC0008.2]\u001b[33m 16608\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m✓\u001b[22m\u001b[39m An incomplete first submission with a captured revision carries its actual product state into the second session. [AC0008.4]\u001b[33m 8633\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m20 passed\u001b[39m\u001b[22m\u001b[90m (20)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m156 passed\u001b[39m\u001b[22m\u001b[90m (156)\u001b[39m\n\u001b[2m   Start at \u001b[22m 22:51:56\n\u001b[2m   Duration \u001b[22m 60.19s\u001b[2m (tests 99%)\u001b[22m\n\ncoverage — coverage could not be analysed: coverage command stdout, line 704: BRDA: must be a line number, a block, a branch and a count or \"-\", and is \"74,11,1,-9\"\n\nverify: failed at coverage.",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/all.xml",
+            "snapshot": ".katatay/local/codex_step-d-continuity/junit/20261206T025257.047Z_Dd87dmPhtbDc2M6K9s52QAjEeR_h-ch2UgMqxWhw1pk.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/codex_step-d-continuity/junit/analysis/20261206T025257.070Z_wOJDJlBDvcxJ9qQNusbrWvotib8XPM6vdw-MnH8_so0.json"
+          }
+        ],
+        "summary": {
+          "total": 156,
+          "passed": 156,
+          "failed": 0,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "coverage",
+        "status": "failed",
+        "reason": "coverage could not be analysed: coverage command stdout, line 704: BRDA: must be a line number, a block, a branch and a count or \"-\", and is \"74,11,1,-9\"",
+        "evidence": [],
+        "summary": {
+          "diagnostics": "coverage could not be analysed: coverage command stdout, line 704: BRDA: must be a line number, a block, a branch and a count or \"-\", and is \"74,11,1,-9\""
+        }
+      },
+      {
+        "name": "mutation",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "harness-version",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "git-secrets",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      }
+    ]
+  }
+}

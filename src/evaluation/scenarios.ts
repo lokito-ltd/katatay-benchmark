@@ -1,24 +1,26 @@
-export const scenarios = [
-  { id: 'greeting.named', version: 1, fn: 'greeting', args: ['Ada'], expected: 'Hello, Ada!' },
-  { id: 'greeting.empty', version: 1, fn: 'greeting', args: [''], expected: 'Hello, world!' },
-  { id: 'farewell.named', version: 1, fn: 'farewell', args: ['Ada'], expected: 'Goodbye, Ada!' },
-  { id: 'farewell.empty', version: 1, fn: 'farewell', args: [''], expected: 'Goodbye, world!' },
-  { id: 'farewell.custom', version: 1, fn: 'farewell', args: ['Ada', 'See you'], expected: 'See you, Ada!' },
-];
-
 export interface Observation {
   id: string; version: number; status: 'passed' | 'failed' | 'unavailable';
   actual?: unknown; reason?: string;
 }
 
-export function summarize(results: Observation[], baseline: Observation[]) {
+export interface TestIdentity { id: string; version: number; digest?: string }
+
+export function summarize(results: Observation[], baseline: Observation[], before: TestIdentity[] = baseline, after: TestIdentity[] = results) {
   const count = (items: Observation[]) => ({ passed: items.filter(r => r.status === 'passed').length, total: items.length });
   const regressions = results.filter(r => r.status === 'failed' && baseline.some(
     previous => previous.id === r.id && previous.version === r.version && previous.status === 'passed'
   )).map(r => r.id);
+  const old = new Map(before.map(c => [c.id, c]));
+  const current = new Set(after.map(c => c.id));
+  const added = after.filter(c => !old.has(c.id)).map(c => c.id);
+  const revised = after.filter(c => old.has(c.id) && old.get(c.id)!.version !== c.version).map(c => c.id);
+  const retired = before.filter(c => !current.has(c.id)).map(c => c.id);
+  const edited = after.filter(c => old.get(c.id)?.version === c.version && old.get(c.id)?.digest !== c.digest).map(c => c.id);
+  const changed = new Set([...added, ...revised]);
   return {
     status: [...baseline, ...results].some(r => r.status === 'unavailable') ? 'infrastructure_error' : 'scored',
-    newScenarios: count(results.filter(r => r.id.startsWith('farewell.'))), active: count(results),
+    changes: { added, revised, retired, edited },
+    newScenarios: count(results.filter(r => changed.has(r.id))), active: count(results),
     regressions: { count: regressions.length, ids: regressions }, scenarios: results,
   };
 }

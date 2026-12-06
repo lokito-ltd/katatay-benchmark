@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 10,
+  "prev": "6475b8c8279bb1d73ad8f4beabd4363c645aa6112d7c0dbc79f9e66bb584a9d2",
+  "ts": "2026-12-06T13:10:24.503Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 9,
+    "summary": "All 198 tests passed and all 378 touched lines ran. Mutation testing timed out before checking a mutant. Run `ktty mutate --verbose` manually to identify where the time goes. A targeted follow-up test should simulate a ref changing immediately after push and assert that recovery refuses to mark the attempt published.",
+    "analysisSnapshot": ".katatay/local/codex_step-d-continuity/checks-analysis/20261206T131024.498Z_DpBQFreNV7EScyFjEenrN0pvU6BxA3pRu1YqJQhopVo.txt"
+  }
+}

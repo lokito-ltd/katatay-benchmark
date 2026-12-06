@@ -1,7 +1,7 @@
 import { copyFile, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { checkout } from '../isolation/trajectory.ts';
-import { checked, root, run, workload } from '../process.ts';
+import { checked, root, run } from '../process.ts';
 import { addedRanges, changedCoverage, diagnostic, mutationCounts, productSource, suiteHealth,
   type Range, type RawMeasurement } from './metrics.ts';
 
@@ -45,7 +45,7 @@ export async function measureParticipant(remote: string, start: string | null, s
     const context = join(scratch, 'image');
     await mkdir(context);
     for (const name of ['package.json', 'package-lock.json']) await copyFile(join(root, name), join(context, name));
-    for (const name of ['Dockerfile', 'run.mjs']) await copyFile(join(workload, 'measurement', name), join(context, name));
+    for (const name of ['Dockerfile', 'run.mjs']) await copyFile(join(root, 'src/evaluation/measurement', name), join(context, name));
     result.image = await checked('docker', ['build', '-q', context], undefined, env);
 
     async function stage(name: 'suite' | 'mutation') {

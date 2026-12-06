@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { evidenceRoot, launch, main, replay } from '../../src/bench.ts';
 import { callProduct, score } from '../../src/evaluation/score.ts';
-import { scenarios, summarize } from '../../src/evaluation/scenarios.ts';
+import { summarize } from '../../src/evaluation/scenarios.ts';
 import { capture } from '../../src/isolation/trajectory.ts';
 import { conductSession, model, readTurn } from '../../src/operator/session.ts';
 import { checked, nodeImage, root, run } from '../../src/process.ts';
@@ -90,7 +90,7 @@ test('distinguishes an uncollectable private suite and a missing Git revision', 
 test('only public inputs and read-only mounts reach the evaluator container', async () => {
   const spy = vi.spyOn(await import('../../src/process.ts'),'run').mockResolvedValue({code:0,stdout:'',stderr:''});
   try {
-    await callProduct('/isolated/product',scenarios[4]);
+    await callProduct('/isolated/product',{ fn: 'farewell', args: ['Ada', 'See you'] });
     const [program,args] = spy.mock.calls[0];
     expect(program).toBe('docker');
     expect(args[0]).toBe('run');
@@ -165,5 +165,5 @@ test('reports missing executables and command failures', async () => {
 test('the Node entry point prints a usage error and exits unsuccessfully', async () => {
   const result = await run(process.execPath, [join(root, 'src/bench.ts'), '--workload', 'unknown']);
   expect(result.code).toBe(1);
-  expect(result.stderr).toContain('Use --workflow <vanilla|prompt-guardrails|katatay> --workload farewell or --replay <run-id>');
+  expect(result.stderr).toContain('Use --workflow <vanilla|prompt-guardrails|katatay> --workload farewell [--steps N], --resume <trajectory-id>, or --replay <run-id>');
 });

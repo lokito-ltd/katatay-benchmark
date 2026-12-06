@@ -6,7 +6,7 @@ import { main } from '../../src/bench.ts';
 import { checked, root, workload } from '../../src/process.ts';
 import { installDockerFixture, json, tempStore } from '../support/store.ts';
 
-const instructionPath = 'workloads/farewell/engineering-instructions-v1.md';
+const instructionPath = 'workloads/farewell/guardrails/engineering-instructions-v1.md';
 const stores: string[] = [];
 
 async function runPilot(workflow: string) {
@@ -38,8 +38,8 @@ afterEach(async () => {
 test('Both workflows start from the same product revision and receive the same two operator messages in one session per run. [AC0005.1]', async () => {
   const { vanilla, guardrails } = await runBothPilots();
   const seed = (await readFile(join(workload, 'seed.sha'), 'utf8')).trim();
-  const prompts = await Promise.all(['task.txt', 'improve.txt'].map(async file =>
-    (await readFile(join(workload, file), 'utf8')).trimEnd()));
+  const prompts = [(await json(join(workload, 'steps/01_add_farewell/prompt.json'))).prompt,
+    (await readFile(join(workload, 'improve.txt'), 'utf8')).trimEnd()];
   expect(guardrails.report.session.id).not.toBe(vanilla.report.session.id);
   expect(guardrails.report.remote).not.toBe(vanilla.report.remote);
   for (const { report, turns } of [vanilla, guardrails]) {

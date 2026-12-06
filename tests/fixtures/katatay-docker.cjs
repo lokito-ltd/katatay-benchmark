@@ -78,7 +78,10 @@ function conversation() {
       return;
     }
     if (read('phase') === 'implementing') {
-      fs.appendFileSync(path.join(product(), 'src/greeting.ts'),
+      const source = path.join(product(), 'src/greeting.ts');
+      const before = fs.readFileSync(source, 'utf8');
+      if (before.includes('export function farewell')) fs.writeFileSync(source, before.replace("name || 'world'", "name || 'friend'"));
+      else fs.appendFileSync(source,
         "\nexport function farewell(name, phrase = 'Goodbye') { return phrase + ', ' + (name || 'world') + '!'; }\n");
       append('triaged'); put('phase', 'converging');
     } else if (read('phase') === 'converging') {
@@ -121,7 +124,7 @@ if (args[0] === 'build' && args.includes('-f')) {
   if (args.includes('init')) put('branch', args.at(-1).split('=')[1]);
   if (args.includes('rev-parse')) console.log(baseline());
   if (args.includes('write-tree')) {
-    const index = local('index.git');
+    const index = local(branch() + '.index.git');
     git('clone','--quiet','--bare','--no-local',read('target'),index);
     git('--git-dir',index,'--work-tree',product(),'read-tree','HEAD');
     git('--git-dir',index,'--work-tree',product(),'add','-A');

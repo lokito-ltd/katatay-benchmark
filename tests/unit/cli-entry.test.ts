@@ -1,4 +1,5 @@
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { readReleases } from '../../src/evaluation/workload.ts';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { root } from '../../src/process.ts';
@@ -43,7 +44,7 @@ test('the entry point sets exit zero after the replay report is available', asyn
   const { remote, sha } = await trajectory(store);
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, 'result.json'), JSON.stringify({
-    runId: id, remote, startingSha: sha, snapshot: { sha }, baseline: [],
+    runId: id, remote, startingSha: sha, release: (await readReleases(1))[0], previousCases: [], snapshot: { sha }, baseline: [],
   }));
   await startCli('--replay', id);
   expect(process.exitCode).toBe(0);
@@ -54,7 +55,7 @@ test('the entry point reports a rejected invocation through stderr and exit stat
   const diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {});
   await startCli('--workload', 'unknown');
   expect(process.exitCode).toBe(1);
-  expect(diagnostic).toHaveBeenCalledWith('Error: Use --workflow <vanilla|prompt-guardrails|katatay> --workload farewell or --replay <run-id>');
+  expect(diagnostic).toHaveBeenCalledWith('Error: Use --workflow <vanilla|prompt-guardrails|katatay> --workload farewell [--steps N], --resume <trajectory-id>, or --replay <run-id>');
 });
 
 test('the katatay CLI creates run evidence when the participant credential is missing', async () => {
