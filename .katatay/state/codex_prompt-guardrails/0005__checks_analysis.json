@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 5,
+  "prev": "feb4fae5914ff2b325f4a2bc7a0dd2e27bef4f9b5ca1311a90e7d0c299a1bbe6",
+  "ts": "2026-12-05T21:40:30.319Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 4,
+    "summary": "Exercise each workflow launch inside a test body so mutation selection can associate the launch with its assertions. Check the default vanilla workflow, the versioned guardrails text and digest, rejection of an empty workflow name, and the exact Claude arguments on both turns. All 78 tests passed and all nine touched executable lines ran. Ten observable variants survived. The live guardrails comparison still needs the pilot credential.",
+    "analysisSnapshot": ".katatay/local/codex_prompt-guardrails/checks-analysis/20261205T214030.317Z_KNM3h52M-OzQJzy8c8C55HfpzB3e7eErUvOWM95S5w0.txt"
+  }
+}

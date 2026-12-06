@@ -11,6 +11,15 @@ import { measureParticipant, measurementPins, pendingMeasurements, type Measurem
 import { summarize, type Observation } from './evaluation/scenarios.ts';
 import { checked, nodeImage, root, workload } from './process.ts';
 
+type Workflow = 'vanilla' | 'prompt-guardrails';
+const instructionPath = 'workloads/farewell/engineering-instructions-v1.md';
+
+async function loadEngineeringInstructions() {
+  const text = await readFile(join(root, instructionPath), 'utf8');
+  if (!text.trim()) throw new Error(`Empty engineering instructions: ${instructionPath}`);
+  return { path: instructionPath, sha256: createHash('sha256').update(text).digest('hex'), text };
+}
+
 async function save(path: string, value: unknown) {
   const temporary = path + '.' + randomUUID();
   await writeFile(temporary, JSON.stringify(value, null, 2) + '\n', { mode: 0o600, flag: 'wx' });
@@ -30,9 +39,9 @@ export async function evidenceRoot() {
 
 async function provenance() {
   const sha = await checked('git', ['rev-parse', 'HEAD'], root);
-  // Hash the actual runner, workload and dependency pins, including uncommitted work on a governed branch.
+  // Hash the shared runner and workload. The selected engineering instructions have their own digest.
   const list = await checked('git', ['ls-files', '-co', '--exclude-standard', '-z', '--',
-    'src', 'workloads/farewell', 'package.json', 'package-lock.json'], root);
+    'src', 'workloads/farewell', 'package.json', 'package-lock.json', `:(exclude)${instructionPath}`], root);
   const hash = createHash('sha256');
   for (const file of list.split('\0').filter(Boolean).sort()) {
     const bytes = await readFile(join(root, file));
@@ -61,7 +70,7 @@ async function evaluate(record: EvaluationRecord, file: string) {
   return record.evaluation;
 }
 
-export async function launch(store: string, credential = process.env.CLAUDE_CODE_OAUTH_TOKEN) {
+export async function launch(store: string, credential = process.env.CLAUDE_CODE_OAUTH_TOKEN, workflow: Workflow = 'vanilla') {
   const runId = randomUUID();
   const stepId = randomUUID();
   const trajectoryId = randomUUID();
@@ -71,7 +80,8 @@ export async function launch(store: string, credential = process.env.CLAUDE_CODE
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const scratch = await realpath(await mkdtemp(join(dir, 'work-')));
   const result = {
-    runId, stepId, trajectoryId, workflow: 'vanilla', workload: 'farewell', remote,
+    runId, stepId, trajectoryId, workflow, workload: 'farewell', remote,
+    engineeringInstructions: null as Awaited<ReturnType<typeof loadEngineeringInstructions>> | null,
     benchmark: await provenance(), pins: { nodeImage, claudeVersion, model, ...measurementPins },
     credentialAvailable: Boolean(credential), startingSha: null as string | null,
     developmentImage: null as string | null, baseline: [] as Observation[],
@@ -102,9 +112,10 @@ export async function launch(store: string, credential = process.env.CLAUDE_CODE
     }
     const started = performance.now();
     try {
+      if (workflow === 'prompt-guardrails') result.engineeringInstructions = await loadEngineeringInstructions();
       if (!credential) result.completion = 'missing_credential';
       else {
-        result.session = await develop(tree.files, credential, result.developmentImage!);
+        result.session = await develop(tree.files, credential, result.developmentImage!, result.engineeringInstructions?.text);
         result.completion = result.session.status;
       }
     } catch (error) {
@@ -148,10 +159,10 @@ export async function main(args: string[]) {
     const replayed = await replay(await evidenceRoot(), values.replay);
     return replayed.status === 'scored' && !replayed.participant.infrastructureErrors.length ? 0 : 1;
   }
-  if (values.workflow !== 'vanilla' || values.workload !== 'farewell' || values.replay !== undefined) {
-    throw new Error('Use --workflow vanilla --workload farewell or --replay <run-id>');
+  if ((values.workflow !== 'vanilla' && values.workflow !== 'prompt-guardrails') || values.workload !== 'farewell' || values.replay !== undefined) {
+    throw new Error('Use --workflow <vanilla|prompt-guardrails> --workload farewell or --replay <run-id>');
   }
-  const result = await launch(await evidenceRoot());
+  const result = await launch(await evidenceRoot(), undefined, values.workflow);
   console.log(result.completion, result.snapshot, result.evaluation?.active, [...result.errors, ...result.participant.infrastructureErrors]);
   return result.errors.length || result.participant.infrastructureErrors.length ||
     result.evaluation?.status !== 'scored' || result.completion !== 'completed' ? 1 : 0;

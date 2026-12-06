@@ -25,3 +25,9 @@ The default private store is `~/.local/share/katatay-benchmark`. To choose anoth
 Run `npm run bench -- --replay <run-id>` against the same store to score the submitted revision again without a Claude credential. Each replay writes its own file beside the original report. The scorecard includes the two seed greetings, three farewell scenarios, participant test counts and failing names, changed-line and branch-arm coverage, and mutation outcomes. Raw participant reports sit in the adjacent `.json.evidence` directory. Both evaluations use the captured SHA. Changed-code measurements compare it with the run's starting SHA.
 
 Vitest and Stryker run offline in separate disposable containers with the locked measurement tools. A red participant suite retains its results and records why mutation was unavailable. The command exits unsuccessfully for incomplete delivery or evaluation infrastructure failures. The JSON preserves completed observations in either case.
+
+## Prompt-guardrails farewell pilot
+
+Run `npm run bench -- --workflow prompt-guardrails --workload farewell` with the same engine and credential as the vanilla pilot. Both arms start from the pinned greeting seed and receive the same two operator messages. On each turn the guardrails workflow appends the versioned engineering instructions to Claude's system prompt. The host captures the submission and scores it through the same evaluator.
+
+In `result.json`, inspect `workflow`, `startingSha`, `session.turns` and `pins` to compare runs. For guardrails, `engineeringInstructions` contains the source path, SHA-256 digest and full text. New vanilla manifests store `null` in this field. Older vanilla manifests omit it. Use the same `--replay <run-id>` command for either workflow.

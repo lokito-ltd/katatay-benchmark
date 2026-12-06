@@ -7,6 +7,7 @@ import * as evaluator from '../../src/evaluation/score.ts';
 import type { Observation } from '../../src/evaluation/scenarios.ts';
 import * as trajectory from '../../src/isolation/trajectory.ts';
 import * as participant from '../../src/operator/session.ts';
+import * as host from '../../src/process.ts';
 import { checked, nodeImage, root } from '../../src/process.ts';
 import { installDockerFixture, json, tempStore } from '../support/store.ts';
 
@@ -193,6 +194,45 @@ test('removes scratch when seed initialization fails before there is a product t
   expect(await readdir(dirname(await reportFile()))).toEqual(['result.json']);
 });
 
+async function useInstructionFixture(kind: 'missing' | 'blank') {
+  const fixture = join(store, 'runner');
+  const relativePath = 'workloads/farewell/engineering-instructions-v1.md';
+  const path = join(fixture, relativePath);
+  await mkdir(dirname(path), { recursive: true });
+  await checked('git', ['init', '-q'], fixture);
+  await writeFile(path, 'original instructions');
+  await checked('git', ['add', relativePath], fixture);
+  await checked('git', ['-c', 'user.name=Fixture', '-c', 'user.email=test@localhost', '-c', 'commit.gpgsign=false',
+    '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'versioned instructions'], fixture);
+  if (kind === 'missing') await rm(path);
+  else await writeFile(path, '  \n');
+  vi.spyOn(host, 'root', 'get').mockReturnValue(fixture);
+  vi.spyOn(evaluator, 'score').mockResolvedValue(baseline);
+  vi.spyOn(measurements, 'measureParticipant').mockResolvedValue(undefined);
+}
+
+test('a programmatic launch defaults to vanilla and completes without the guardrails instruction file', async () => {
+  await useInstructionFixture('missing');
+  const result = await launch(store);
+  const vanilla = { workflow: 'vanilla', engineeringInstructions: null, completion: 'completed', errors: [] };
+  expect(result).toMatchObject(vanilla);
+  expect(await json(await reportFile())).toMatchObject(vanilla);
+  expect(result.session?.turns).toHaveLength(2);
+});
+
+test.each(['missing', 'blank'] as const)('records an infrastructure error before starting Opus when guardrails instructions are %s', async kind => {
+  await useInstructionFixture(kind);
+  const result = await launch(store, undefined, 'prompt-guardrails');
+  expect(result.completion).toBe('infrastructure_error');
+  expect(result.session).toBeNull();
+  expect(result.errors).toHaveLength(1);
+  expect(result.errors[0]).toContain(kind === 'missing' ? 'ENOENT' : 'Empty engineering instructions');
+  expect(await json(await reportFile())).toMatchObject({
+    workflow: 'prompt-guardrails', engineeringInstructions: null, completion: 'infrastructure_error', errors: result.errors,
+  });
+  expect(await readFile(join(store, 'bin/calls'), 'utf8')).not.toContain('"--detach"');
+});
+
 test('redacts a literal credential from an outer run error before returning and saving it', async () => {
   const token = 'fixture.token[1]';
   const message = `seed failed: ${token}, retry failed: ${token}`;
@@ -270,6 +310,7 @@ test('replays an earlier manifest with no starting SHA and explains its unavaila
   const run = await launch(store);
   const file = await reportFile();
   const older = await json(file);
+  delete older.engineeringInstructions;
   delete older.startingSha;
   delete older.participant;
   older.pins = { ...older.pins, vitest: 'previous Vitest version' };
@@ -281,6 +322,7 @@ test('replays an earlier manifest with no starting SHA and explains its unavaila
   const [name] = (await readdir(dirname(file))).filter(name => /^replay-.+\.json$/.test(name));
   const saved = await json(join(dirname(file), name));
   expect(saved.evaluation).toEqual(older.evaluation);
+  expect(saved).not.toHaveProperty('engineeringInstructions');
   expect(saved.startingSha).toBeNull();
   expect(saved.submittedSha).toBe(older.snapshot.sha);
   expect(saved.developmentBenchmark).toEqual(older.benchmark);

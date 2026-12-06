@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "seq": 9,
+  "prev": "b125407c8185cfccd2811c67f2cc0329c7902f7cbd9ebb719d99e2e00b308ac7",
+  "ts": "2026-12-06T00:45:22.864Z",
+  "event": "declared",
+  "payload": {
+    "treeFingerprint": "469402589e7fd561b94493a7b3dd4c52e4d38a7c5543972776999d88d82d0ea6",
+    "note": null,
+    "gaps": {
+      "uncoveredLines": 0,
+      "uncaughtMutants": 10
+    },
+    "summary": [
+      "prediction: 1 surprise · protected files: 1 · risk: HIGH",
+      "AC scenarios: 4 added, 0 reworded, 0 retired",
+      "tests: 8 added, 3 modified, 0 removed",
+      "change coverage 100% (9 of 9 lines) · mutants: 33 caught, 10 survived (earlier tree)",
+      "follow-ups +0 −0 · code +21 −9 lines",
+      "2 setup warnings"
+    ],
+    "changeReportSnapshot": ".katatay/local/codex_prompt-guardrails/change-report/20261206T004522.857Z_h2ye2Gl-HenoeNne5TN4wJ2VmTSa0Jb_qXFrZ4JmnLo.json"
+  }
+}
