@@ -10,8 +10,10 @@ import { score } from './evaluation/score.ts';
 import { measureParticipant, measurementPins, pendingMeasurements, type Measurements } from './evaluation/participant.ts';
 import { summarize, type Observation } from './evaluation/scenarios.ts';
 import { checked, nodeImage, root, workload } from './process.ts';
+import { buildKatatayImage, katatayPin } from './operator/katatay-image.ts';
+import { developKatatay, katatayEvidence, setupKatatay } from './operator/katatay.ts';
 
-type Workflow = 'vanilla' | 'prompt-guardrails';
+type Workflow = 'vanilla' | 'prompt-guardrails' | 'katatay';
 const instructionPath = 'workloads/farewell/engineering-instructions-v1.md';
 
 async function loadEngineeringInstructions() {
@@ -82,7 +84,8 @@ export async function launch(store: string, credential = process.env.CLAUDE_CODE
   const result = {
     runId, stepId, trajectoryId, workflow, workload: 'farewell', remote,
     engineeringInstructions: null as Awaited<ReturnType<typeof loadEngineeringInstructions>> | null,
-    benchmark: await provenance(), pins: { nodeImage, claudeVersion, model, ...measurementPins },
+    benchmark: await provenance(), pins: { nodeImage, claudeVersion, model, ...measurementPins, ...(workflow === 'katatay' ? { katatay: katatayPin } : {}) },
+    katatay: workflow === 'katatay' ? katatayEvidence(stepId) : null,
     credentialAvailable: Boolean(credential), startingSha: null as string | null,
     developmentImage: null as string | null, baseline: [] as Observation[],
     session: null as Awaited<ReturnType<typeof develop>> | null,
@@ -110,11 +113,20 @@ export async function launch(store: string, credential = process.env.CLAUDE_CODE
       await checked('docker', ['build', '-q', '-t', tag, workload]);
       result.developmentImage = await checked('docker', ['image', 'inspect', '--format', '{{.Id}}', tag]);
     }
-    const started = performance.now();
+    let started = performance.now();
     try {
       if (workflow === 'prompt-guardrails') result.engineeringInstructions = await loadEngineeringInstructions();
       if (!credential) result.completion = 'missing_credential';
-      else {
+      else if (result.katatay) {
+        result.developmentImage = await buildKatatayImage(join(scratch, 'image'));
+        const target = join(scratch, 'target.git');
+        result.katatay.baseline = await setupKatatay(tree, result.startingSha, stepId, result.developmentImage, remote, target);
+        // Start the delivery clock with the prepared workspace and image, as in the other arms.
+        started = performance.now();
+        result.session = await developKatatay(tree, result.katatay.baseline, target, join(dir, 'operator'),
+          result.developmentImage, credential, result.katatay);
+        result.completion = result.session.status;
+      } else {
         result.session = await develop(tree.files, credential, result.developmentImage!, result.engineeringInstructions?.text);
         result.completion = result.session.status;
       }
@@ -123,7 +135,32 @@ export async function launch(store: string, credential = process.env.CLAUDE_CODE
       if (error instanceof ContainerStopError) throw error;
       recordError(error);
     }
-    result.snapshot = await capture(tree, result.startingSha, stepId, credential);
+    if (result.katatay) {
+      const native = result.katatay;
+      let base = native.baseline;
+      if (base === null) {
+        base = await tree.command(['rev-parse', 'HEAD']);
+      }
+      if (result.completion === 'completed' && native.indexTree && native.recorded) {
+        const ref = 'refs/heads/' + native.branch;
+        try {
+          result.snapshot = await capture(tree, base, stepId, credential, { ref, tree: native.indexTree });
+          native.ref = ref;
+        } catch (error) {
+          recordError(error);
+          result.completion = 'incomplete';
+        }
+      }
+      if (!native.ref) {
+        if (result.completion === 'completed') {
+          result.completion = 'incomplete';
+          native.failure = 'Missing native record or staged tree';
+        }
+        const ref = 'refs/heads/diagnostic/' + stepId;
+        result.snapshot = await capture(tree, base, stepId, credential, { ref });
+        native.ref = ref;
+      }
+    } else result.snapshot = await capture(tree, result.startingSha, stepId, credential);
     result.deliveryMs = Math.round(performance.now() - started);
     await save(file, result);
     await evaluate(result, file);
@@ -159,8 +196,8 @@ export async function main(args: string[]) {
     const replayed = await replay(await evidenceRoot(), values.replay);
     return replayed.status === 'scored' && !replayed.participant.infrastructureErrors.length ? 0 : 1;
   }
-  if ((values.workflow !== 'vanilla' && values.workflow !== 'prompt-guardrails') || values.workload !== 'farewell' || values.replay !== undefined) {
-    throw new Error('Use --workflow <vanilla|prompt-guardrails> --workload farewell or --replay <run-id>');
+  if ((values.workflow !== 'vanilla' && values.workflow !== 'prompt-guardrails' && values.workflow !== 'katatay') || values.workload !== 'farewell' || values.replay !== undefined) {
+    throw new Error('Use --workflow <vanilla|prompt-guardrails|katatay> --workload farewell or --replay <run-id>');
   }
   const result = await launch(await evidenceRoot(), undefined, values.workflow);
   console.log(result.completion, result.snapshot, result.evaluation?.active, [...result.errors, ...result.participant.infrastructureErrors]);

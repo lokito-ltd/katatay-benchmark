@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "seq": 2,
+  "prev": "1a27760d910843b39c0c99dfa5624ff1604afe2bf559ce47b0c661ec4f60f9bb",
+  "ts": "2026-12-06T01:42:35.355Z",
+  "event": "triaged",
+  "payload": {
+    "treeFingerprint": "6b2f7b716db28e9b85b9a259f17029879ca3a870ca0183aea8803d7138f3c7cd",
+    "implementationFingerprint": "7ed45348d0ab0457c834f45f44cb1942aa4053d98d404b22135a966e37502bf8",
+    "level": "LOW",
+    "reasons": [],
+    "evidence": [
+      {
+        "role": "raw",
+        "title": "JUnit: reports/junit/all.xml",
+        "snapshot": ".katatay/local/codex_step-c-katatay-operator/junit/20261206T014235.235Z_s6V3GR4XwttijZoNhEtOma-RHRIN3B4Pqtq_eJS4eOg.xml"
+      },
+      {
+        "role": "analysis",
+        "title": "Triage analysis",
+        "snapshot": ".katatay/local/codex_step-c-katatay-operator/triage/20261206T014235.354Z_aoN6kpW74vamOWJo-PDYVzVihDTJ3qQCWNXhAfsYaDw.json"
+      }
+    ],
+    "testCount": 80,
+    "predicted": {
+      "failed": 2,
+      "total": 2
+    },
+    "surprise": {
+      "failed": 0,
+      "total": 78
+    },
+    "overPredicted": {
+      "count": 0,
+      "total": 2
+    },
+    "notRun": {
+      "predicted": 0,
+      "unpredicted": 0
+    },
+    "implemented": true
+  }
+}

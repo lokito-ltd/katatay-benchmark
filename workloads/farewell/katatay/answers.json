@@ -1,0 +1,18 @@
+{
+  "tests.all": ["**/*.test.ts","**/*.spec.ts"],
+  "tests.acceptance": ["**/*.test.ts","**/*.spec.ts"],
+  "testSupport": ["vitest.katatay.mts"],
+  "code": ["src/**/*.ts"],
+  "testRun.command": "JUNIT_REPORT=reports/junit/all.xml node_modules/.bin/vitest run --config vitest.katatay.mts --coverage --reporter=default --reporter=\"$(ktty path)/src/adapters/typescript/vitest-junit-reporter.js\"",
+  "testRun.reports": ["reports/junit/*.xml"],
+  "testRun.tagComment": "^\\s*//",
+  "compile.command": "node_modules/.bin/tsc --pretty false",
+  "compile.pattern": "^(?<file>.+?)\\((?<line>\\d+),\\d+\\): error TS\\d+: (?<message>.*)$",
+  "compile.exitCodes": {"0":"clean","1-2":"errors"},
+  "coverage": true,
+  "coverage.command": "cat coverage/lcov.info",
+  "coverage.minimum": {"src/":{"lines":90,"branches":85}},
+  "mutation": true,
+  "mutation.command": "node \"$(ktty path)/src/adapters/typescript/stryker-mutate.js\" --vitest-config vitest.katatay.mts --report-file reports/mutation.json",
+  "mutation.report": "reports/mutation.json"
+}
