@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "seq": 12,
+  "prev": "c79c4003e819aa1a208816c72115b359c0a8c6d2ae8671f7b7e4d574eac59b4a",
+  "ts": "2026-12-06T23:35:42.292Z",
+  "event": "recorded",
+  "payload": {
+    "treeFingerprint": "2b26d320c44283d6a521675b1d9bf13d424d16fffdca05bec2aef2f9fc062b2b",
+    "changes": "9daa46ed77b27ccae521df9f04a8d06d89de11de12639230420816d9a4847b3e",
+    "files": [
+      "requirements/changes/20261206T233455.770Z__self_contained_farewell_steps.md"
+    ]
+  }
+}

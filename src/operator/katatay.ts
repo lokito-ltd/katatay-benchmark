@@ -5,7 +5,7 @@ import { capture, checkout } from '../isolation/trajectory.ts';
 import { checked, workload } from '../process.ts';
 import { sendKatatayTurn, type Channel } from './katatay-channel.ts';
 import { eventsAt, type Approval, type NativeEvent } from './katatay-evidence.ts';
-import { ContainerStopError, claudeVersion } from './session.ts';
+import { ContainerStopError, claudeVersion, firstTask, type DeliveryOptions } from './session.ts';
 
 type Tree = Awaited<ReturnType<typeof checkout>>;
 const docker = (args: string[]) => checked('docker', args);
@@ -56,8 +56,8 @@ export async function prepareKatatay(exec: (...args: string[]) => Promise<string
 }
 
 export async function developKatatay(tree: Tree, baseline: string, target: string, evidenceDir: string,
-  image: string, credential: string, evidence: Evidence) {
-  const name = 'katatay-' + randomUUID();
+  image: string, credential: string, evidence: Evidence, options?: DeliveryOptions) {
+  const name = options?.container ?? 'katatay-' + randomUUID();
   const user = `${process.getuid!()}:${process.getgid!()}`;
   await docker(['run', '--detach', '--name', name, '--cap-drop=ALL', '--security-opt=no-new-privileges',
     '--user', user, '--env', 'HOME=/home/participant', '--tmpfs', '/home/participant:mode=1777',
@@ -80,12 +80,14 @@ export async function developKatatay(tree: Tree, baseline: string, target: strin
     version = observed.version;
     evidence.version = observed.nativeVersion;
     const show = () => exec('ktty', 'state', 'show');
-    let prompt = (await readFile(join(workload, 'task.txt'), 'utf8')).trimEnd();
+    let prompt = options?.task ?? await firstTask();
     let improved = false;
     let lastRecordSeq: number | null = null;
     for (;;) {
       const previousSeq = evidence.events.length;
+      await options?.onTurn?.(id, prompt);
       const turn = await sendKatatayTurn(channel, prompt, !turns.length);
+      await options?.onTurn?.(id, prompt, turn);
       turns.push(turn);
       evidence.events = await eventsAt(tree.files, evidence.branch);
       for (const [key, count] of Object.entries(turn.usage)) tokens[key] = (tokens[key] ?? 0) + count;
@@ -118,7 +120,7 @@ export async function developKatatay(tree: Tree, baseline: string, target: strin
       if (next === 'incomplete') throw new Error('Native workflow stopped at ' + phase);
       if (next === 'improve') {
         improved = true;
-        prompt = (await readFile(join(workload, 'improve.txt'), 'utf8')).trimEnd();
+        prompt = options?.improvement ?? (await readFile(join(workload, 'improve.txt'), 'utf8')).trimEnd();
       } else if (next === 'continue') {
         prompt = 'Continue the work requested by Katatay.';
       } else {
@@ -127,7 +129,7 @@ export async function developKatatay(tree: Tree, baseline: string, target: strin
       }
     }
   } catch (error) {
-    if (!turns.length) status = 'infrastructure_error';
+    if (!turns.length && !(options && String(error).includes('Unclean participant hook configuration'))) status = 'infrastructure_error';
     evidence.failure = String(error).replaceAll(credential, '[redacted]');
   } finally {
     process.off('SIGINT', stop);

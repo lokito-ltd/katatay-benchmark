@@ -40,7 +40,23 @@ if (command === 'run' && args.includes('--detach')) {
   const id = args[args.indexOf(args.includes('--resume') ? '--resume' : '--session-id') + 1];
   if (!args.includes('--resume')) {
     const files = fs.readFileSync(path.join(dir, 'product'), 'utf8');
-    fs.appendFileSync(path.join(files, 'src/greeting.ts'), "\nexport function farewell(name, phrase = 'Goodbye') { return phrase + ', ' + (name || 'world') + '!'; }\n");
+    const source = path.join(files, 'src/greeting.ts');
+    const before = fs.readFileSync(source, 'utf8');
+    const prompt = args.at(-1);
+    fs.appendFileSync(path.join(dir, 'starts'), JSON.stringify({ id, files, prompt, before }) + '\n');
+    if (mode === 'authored-releases') {
+      const submissions = JSON.parse(fs.readFileSync(path.join(dir, 'submissions.json'), 'utf8'));
+      assert(Object.hasOwn(submissions, prompt));
+      fs.appendFileSync(path.join(dir, 'visible'), JSON.stringify(fs.readdirSync(files, {recursive:true})) + '\n');
+      fs.writeFileSync(source, submissions[prompt]);
+    } else if (prompt.includes('Second change (')) {
+      let revised = mode === 'keep-world' ? before : before.replace("name || 'world'", "name || 'friend'");
+      if (mode === 'greeting-regression') revised = revised.replace('Hello, world!', 'Hello, everybody!');
+      fs.writeFileSync(source, revised);
+    } else {
+      const fallback = mode === 'wrong-fallback' ? 'everybody' : 'world';
+      fs.appendFileSync(source, "\nexport function farewell(name, phrase = 'Goodbye') { return phrase + ', ' + (name || '" + fallback + "') + '!'; }\n");
+    }
   }
   if (args.includes('--resume') && fs.existsSync(path.join(dir, 'changes'))) {
     fs.cpSync(path.join(dir, 'changes'), fs.readFileSync(path.join(dir, 'product'), 'utf8'), { recursive: true });

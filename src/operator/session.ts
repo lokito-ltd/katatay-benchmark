@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checked, run, workload, type Output } from '../process.ts';
 
+import { readReleases } from '../evaluation/workload.ts';
+
 export const model = 'claude-opus-4-6';
 export const claudeVersion = '2.1.316';
 export class ContainerStopError extends Error {}
@@ -27,22 +29,39 @@ export function readTurn(output: Output, sessionId: string) {
   else if (final.session_id !== sessionId) status = 'session_mismatch';
   else if (models.size !== 1 || !models.has(model)) status = 'model_mismatch';
   const reportedCostUsd = typeof final?.total_cost_usd === 'number' ? final.total_cost_usd : null;
-  return { status, sessionId: final?.session_id ?? null, models: [...models], usage, reportedCostUsd, exitCode: output.code };
+  return { status, sessionId: final?.session_id ?? null, models: [...models], usage, reportedCostUsd, exitCode: output.code as number | null };
 }
 
-export async function conductSession(send: (id: string, resume: boolean, prompt: string) => Promise<Output>) {
+export interface DeliveryOptions {
+  task: string;
+  improvement: string;
+  container?: string;
+  onTurn?: (session: string, prompt: string, result?: ReturnType<typeof readTurn>) => Promise<void>;
+}
+
+export async function firstTask() {
+  return (await readReleases(1))[0].task;
+}
+
+export async function conductSession(send: (id: string, resume: boolean, prompt: string) => Promise<Output>, options?: DeliveryOptions) {
   const id = randomUUID();
   const turns = [];
-  for (const file of ['task.txt', 'improve.txt']) {
-    const prompt = (await readFile(join(workload, file), 'utf8')).trimEnd();
+  const prompts = options ? [options.task, options.improvement] :
+    await Promise.all([firstTask(), readFile(join(workload, 'improve.txt'), 'utf8').then(text => text.trimEnd())]);
+  for (const prompt of prompts) {
+    await options?.onTurn?.(id, prompt);
+    let turn;
     try {
-      const turn = readTurn(await send(id, turns.length === 1, prompt), id);
-      turns.push({ prompt, ...turn });
-      if (turn.status !== 'completed') break;
-    } catch {
-      turns.push({ prompt, sessionId: null, models: [], usage: {}, reportedCostUsd: null, exitCode: null, status: 'interrupted' });
-      break;
+      const output = await send(id, turns.length === 1, prompt);
+      turn = readTurn(output, id);
+      if (options && output.code === 125) turn.status = 'infrastructure_error';
+    } catch (error) {
+      const status = options && !(error instanceof SyntaxError) ? 'infrastructure_error' : 'interrupted';
+      turn = { sessionId: null, models: [], usage: {}, reportedCostUsd: null, exitCode: null, status };
     }
+    turns.push({ ...turn, prompt });
+    await options?.onTurn?.(id, prompt, turn);
+    if (turn.status !== 'completed') break;
   }
   const tokens: Record<string, number> = {};
   for (const turn of turns) {
@@ -51,8 +70,8 @@ export async function conductSession(send: (id: string, resume: boolean, prompt:
   return { id, turns, tokens, status: turns.at(-1)!.status };
 }
 
-export async function develop(files: string, credential: string, image: string, engineeringInstructions?: string) {
-  const name = 'farewell-' + randomUUID();
+export async function develop(files: string, credential: string, image: string, engineeringInstructions?: string, options?: DeliveryOptions) {
+  const name = options?.container ?? 'farewell-' + randomUUID();
   const user = `${process.getuid!()}:${process.getgid!()}`;
   const docker = (args: string[]) => checked('docker', args);
   await docker(['run', '--detach', '--name', name, '--cap-drop=ALL', '--security-opt=no-new-privileges',
@@ -70,7 +89,7 @@ export async function develop(files: string, credential: string, image: string, 
       '--output-format', 'stream-json', '--model', model, resume ? '--resume' : '--session-id', id,
       ...(engineeringInstructions === undefined ? [] : ['--append-system-prompt', engineeringInstructions]),
       '--allowedTools', 'Bash,Edit,Write,Read,Glob,Grep', '--', prompt,
-    ], undefined, { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: credential })) };
+    ], undefined, { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: credential }), options) };
   } finally {
     process.off('SIGINT', stop);
     process.off('SIGTERM', stop);

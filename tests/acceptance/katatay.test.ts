@@ -80,7 +80,7 @@ test('A personal host hook cannot answer the participant’s plan approval reque
 test('The participant receives the common test-improvement request once in the implementation session after native triage. [AC0007.1]', async () => {
   const improve = (await readFile(join(workload, 'improve.txt'), 'utf8')).trimEnd();
   expect(pilot.messages.filter(m => m.prompt === improve)).toEqual([{ session: pilot.report.session!.id, phase: 'converging', prompt: improve }]);
-  expect(pilot.messages[0].prompt).toBe((await readFile(join(workload, 'task.txt'), 'utf8')).trimEnd());
+  expect(pilot.messages[0].prompt).toBe(JSON.parse(await readFile(join(workload, 'steps/01_add_farewell/prompt.json'), 'utf8')).prompt);
   expect(new Set(pilot.messages.map(m => m.session))).toEqual(new Set([pilot.report.session!.id]));
   expect(pilot.report.session!.tokens.output_tokens).toBe(pilot.messages.length * 11);
 });

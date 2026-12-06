@@ -1,10 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { readReleases } from '../../src/evaluation/workload.ts';
 import { join, sep } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { evidenceRoot, replay } from '../../src/bench.ts';
 import * as evaluator from '../../src/evaluation/score.ts';
 import * as host from '../../src/process.ts';
+import { provenance } from '../../src/run-evidence.ts';
 import { json, tempStore } from '../support/store.ts';
 
 vi.mock('node:crypto', async importOriginal => {
@@ -21,7 +23,7 @@ beforeEach(async () => {
   runDir = join(store, 'runs', id);
   await mkdir(runDir, { recursive: true });
   await writeFile(join(runDir, 'result.json'), JSON.stringify({
-    runId: id, remote: join(store, 'trajectory.git'), snapshot: { sha: 'fixture-sha' }, baseline: [],
+    runId: id, startingSha: 'fixture-base', remote: join(store, 'trajectory.git'), release: (await readReleases(1))[0], previousCases: [], snapshot: { sha: 'fixture-sha' }, baseline: [],
   }));
   vi.spyOn(evaluator, 'score').mockResolvedValue([]);
 });
@@ -89,4 +91,13 @@ test('resolves only the missing suffix when choosing a store through an external
 
   expect(await evidenceRoot()).toBe(join(parent, 'missing', 'evidence'));
   expect(await readdir(checkout)).toEqual([]);
+});
+
+test('provenance tolerates a removed source but reports other filesystem failures', async () => {
+  vi.spyOn(host, 'root', 'get').mockReturnValue(store);
+  const listing = vi.spyOn(host, 'checked');
+  listing.mockResolvedValueOnce('head').mockResolvedValueOnce('removed.ts');
+  expect(await provenance()).toEqual({ sha: 'head', sourceDigest: createHash('sha256').digest('hex') });
+  listing.mockResolvedValueOnce('head').mockResolvedValueOnce('runs');
+  await expect(provenance()).rejects.toMatchObject({ code: 'EISDIR' });
 });

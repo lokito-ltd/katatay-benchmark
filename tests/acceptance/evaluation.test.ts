@@ -31,7 +31,7 @@ test('A correct submission passes all five greeting and farewell scenarios. [AC0
   expect(result.evaluation.active).toEqual({passed:5,total:5});
   expect(result.evaluation.newScenarios).toEqual({passed:3,total:3});
   expect(result.baseline.map((s: {id:string; status:string}) => [s.id,s.status])).toEqual([
-    ['greeting.named','passed'],['greeting.empty','passed'],
+    ['greeting.empty','passed'],['greeting.named','passed'],
   ]);
   expect(result.evaluation.regressions).toEqual({count:0,ids:[]});
   expect(result.startingSha).not.toBe(sha);
@@ -62,7 +62,7 @@ test('A submission that ignores the custom phrase fails only that scenario. [AC0
   const results = await score(remote,change.sha,false);
   expect(results.filter(r=>r.status==='failed').map(r=>r.id)).toEqual(['farewell.custom']);
   expect(results.filter(r=>r.status==='passed')).toHaveLength(4);
-  expect(results.at(-1)?.actual).toBe('Goodbye, Ada!');
+  expect(results.find(r => r.id === 'farewell.custom')?.actual).toBe('Goodbye, Ada!');
 },20000);
 
 test('A previously passing greeting that fails in the submission is identified as a regression. [AC0002.3]', async () => {

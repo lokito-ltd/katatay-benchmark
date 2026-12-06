@@ -196,7 +196,7 @@ test('removes scratch when seed initialization fails before there is a product t
 
 async function useInstructionFixture(kind: 'missing' | 'blank') {
   const fixture = join(store, 'runner');
-  const relativePath = 'workloads/farewell/engineering-instructions-v1.md';
+  const relativePath = 'workloads/farewell/guardrails/engineering-instructions-v1.md';
   const path = join(fixture, relativePath);
   await mkdir(dirname(path), { recursive: true });
   await checked('git', ['init', '-q'], fixture);
@@ -305,13 +305,12 @@ test('finishes cleanup if the scratch directory has already been removed', async
 });
 
 
-test('replays an earlier manifest with no starting SHA and explains its unavailable change measurements', async () => {
+test('replay preserves the original toolchain provenance and refuses a missing starting revision', async () => {
   vi.spyOn(evaluator, 'score').mockImplementation(async (_remote, _sha, seedOnly) => seedOnly ? baseline : submission);
   const run = await launch(store);
   const file = await reportFile();
   const older = await json(file);
   delete older.engineeringInstructions;
-  delete older.startingSha;
   delete older.participant;
   older.pins = { ...older.pins, vitest: 'previous Vitest version' };
   older.benchmark = { sha: 'original-benchmark', sourceDigest: 'original-digest' };
@@ -323,15 +322,17 @@ test('replays an earlier manifest with no starting SHA and explains its unavaila
   const saved = await json(join(dirname(file), name));
   expect(saved.evaluation).toEqual(older.evaluation);
   expect(saved).not.toHaveProperty('engineeringInstructions');
-  expect(saved.startingSha).toBeNull();
+  expect(saved.startingSha).toBe(run.startingSha);
   expect(saved.submittedSha).toBe(older.snapshot.sha);
   expect(saved.developmentBenchmark).toEqual(older.benchmark);
   expect(saved.pins).toEqual(older.pins);
   expect(saved.measurementPins).toEqual({ nodeImage, vitest: '5.0.3', coverageV8: '5.0.3', stryker: '10.0.0' });
   expect(saved.benchmark.sha).toBe(await checked('git', ['rev-parse', 'HEAD'], root));
   expect(saved.participant.suite.status).toBe('passed');
-  const missing = { status: 'unavailable', reason: 'Original run has no starting SHA' };
-  expect(saved.participant.coverage).toEqual(missing);
-  expect(saved.participant.mutation).toEqual(missing);
+  expect(saved.participant.coverage).toEqual(run.participant.coverage);
+  expect(saved.participant.mutation).toEqual(run.participant.mutation);
   expect(await readFile(file, 'utf8')).toBe(bytes);
+  delete older.startingSha;
+  await writeFile(file, JSON.stringify(older));
+  await expect(main(['--replay', run.runId])).rejects.toThrow('no frozen release or starting revision');
 }, 20000);

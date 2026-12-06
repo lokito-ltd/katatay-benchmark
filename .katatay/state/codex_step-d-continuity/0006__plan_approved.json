@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "seq": 6,
+  "prev": "548f3c46ed4379dee346f1906ae48c9d8b923fe101c9041a1870a6d88c975050",
+  "ts": "2026-12-06T12:42:41.225Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "5e7ee1bbd4f95b99984ea51bb739a081263f4c3785b0f2cf3ab8cf68457f58fe",
+    "testOnly": false,
+    "requirementChanges": [
+      {
+        "id": "AC0008",
+        "status": "active",
+        "statement": "Each workflow delivers two predetermined farewell changes on one trajectory with a fresh participant session for each change.",
+        "scenarios": [
+          "[AC0008.1] The second session starts from the exact product revision captured for the first change.",
+          "[AC0008.2] The second Katatay change starts on a fresh native branch with the prior revision as its target baseline.",
+          "[AC0008.3] A private failure at the first step leaves the second public task identical to the one released after a pass.",
+          "[AC0008.4] An incomplete first submission with a captured revision carries its actual product state into the second session."
+        ]
+      },
+      {
+        "id": "AC0009",
+        "status": "active",
+        "statement": "Each farewell scorecard evaluates the scenario versions applicable to its step and identifies regressions against the preceding step.",
+        "scenarios": [
+          "[AC0009.1] The second scorecard measures both friend fallback cases among its six active scenarios.",
+          "[AC0009.2] A formerly passing unchanged greeting that fails at step two is reported as a regression.",
+          "[AC0009.3] Replacing the empty-name farewell expectation retires its earlier version from the regression comparison.",
+          "[AC0009.4] Replaying a second-step submission uses its saved revision and second-step scenario versions."
+        ]
+      },
+      {
+        "id": "AC0010",
+        "status": "active",
+        "statement": "The operator can recover a two-step trajectory after interruption while preserving attempt identity, delivery cost evidence and published results.",
+        "scenarios": [
+          "[AC0010.1] Recovery after publication scores the already published revision without starting another development session for that step.",
+          "[AC0010.2] Repeated or concurrent recovery preserves completed results and sends at most one improvement request per attempt.",
+          "[AC0010.3] A confirmed development infrastructure failure before publication permits one automatic replacement from the same starting revision.",
+          "[AC0010.4] An exhausted infrastructure retry retains both attempt identities, termination reasons and available delivery costs.",
+          "[AC0010.5] A participant failure or native gate refusal retains its outcome without triggering an infrastructure retry.",
+          "[AC0010.6] A publication that does not match the saved trajectory and attempt is refused during recovery."
+        ]
+      },
+      {
+        "id": "AC0011",
+        "status": "active",
+        "statement": "A workload author can add a release by adding one numbered step folder containing its public prompt and complete private test suite.",
+        "scenarios": [
+          "[AC0011.1] Adding a fourth step folder makes its prompt and suite runnable in numeric release order without a runner edit.",
+          "[AC0011.2] Each submitted revision is scored against exactly the private tests present in its step folder.",
+          "[AC0011.3] A copied test retains its regression history across a formatting edit at the same declared version.",
+          "[AC0011.4] A test with a revised declared version counts as a revised expectation at that step.",
+          "[AC0011.5] Removing a test from a later step retires it from that step’s score and preserves its earlier results.",
+          "[AC0011.6] Editing the workload after launch leaves the frozen prompt and suite used by resume and replay intact.",
+          "[AC0011.7] The participant receives its released public prompt while the private step suites stay on the trusted host."
+        ]
+      }
+    ],
+    "planSnapshot": ".katatay/local/codex_step-d-continuity/plans/20261206T124241.223Z_Xn7hu9T5W5mYTqUbtzmggSY_TDeFsPLPOrjPaEV_WP4.md",
+    "baseline": "d07a23a2e8456b3b01b9c167e25a6b8177644be8"
+  }
+}
