@@ -1,0 +1,159 @@
+{
+  "version": 1,
+  "seq": 9,
+  "prev": "4c8e71ee30ec6de5fc3fa2ae11bfbd952926605fd0cf27d91f522e8b80254d64",
+  "ts": "2026-12-06T02:06:52.286Z",
+  "event": "verify_failed",
+  "payload": {
+    "treeFingerprint": "e259be0a6293f5e63f4b079b59af4c1870eea09122cc5613322b70b17a4287d8",
+    "baseline": "1c921a9eac870bac7c85141661ab26d0fa9aa70d",
+    "rulebookFingerprint": "ce35f277dc8698b91fd7a391bae8b37d81c9da8bdad9209efe965011cc91d59a",
+    "tail": "\u001b[90mstdout\u001b[2m | tests/acceptance/prompt-guardrails.test.ts\u001b[2m:90\u001b[22m\u001b[2m\u001b[2m > \u001b[22m\u001b[2mCaptured revisions from either workflow can be scored and replayed with the same behavioural and participant measurements. [AC0005.4]\n\u001b[22m\u001b[39mReplay evidence: /private/var/folders/2m/zvv9gz2j6_743frh6mjth5240000gn/T/farewell-test-jKmrCO/runs/7aeb6f78-31b5-48b5-bc04-fb56994efdc9/replay-94f7a1b0-c3b8-4b1d-a419-cffd48acc199.json\n\n\u001b[90mstdout\u001b[2m | tests/acceptance/prompt-guardrails.test.ts\u001b[2m:90\u001b[22m\u001b[2m\u001b[2m > \u001b[22m\u001b[2mCaptured revisions from either workflow can be scored and replayed with the same behavioural and participant measurements. [AC0005.4]\n\u001b[22m\u001b[39mReplay evidence: /private/var/folders/2m/zvv9gz2j6_743frh6mjth5240000gn/T/farewell-test-40jCLr/runs/77da4beb-29ac-4a53-82a5-70d650dcb1cd/replay-6d4dc0d4-83ff-4ad3-914d-3ca9b76c68c6.json\n\n \u001b[32m✓\u001b[39m tests/acceptance/prompt-guardrails.test.ts \u001b[2m(\u001b[22m\u001b[2m4 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[33m 47061\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m✓\u001b[22m\u001b[39m Both workflows start from the same product revision and receive the same two operator messages in one session per run. [AC0005.1]\u001b[33m 14914\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m✓\u001b[22m\u001b[39m Only the prompt-guardrails participant receives the versioned engineering instructions on both turns. [AC0005.2]\u001b[33m 10993\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m✓\u001b[22m\u001b[39m The guardrails scorecard identifies the exact engineering instructions supplied to the participant. [AC0005.3]\u001b[33m 5264\u001b[2mms\u001b[22m\u001b[39m\n   \u001b[33m\u001b[2m✓\u001b[22m\u001b[39m Captured revisions from either workflow can be scored and replayed with the same behavioural and participant measurements. [AC0005.4]\u001b[33m 15889\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m16 passed\u001b[39m\u001b[22m\u001b[90m (16)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m121 passed\u001b[39m\u001b[22m\u001b[90m (121)\u001b[39m\n\u001b[2m   Start at \u001b[22m 22:01:03\n\u001b[2m   Duration \u001b[22m 47.51s\u001b[2m (tests 99%)\u001b[22m\n\nharness-version — findings (exit 1)\n\nverify: failed at harness-version.",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/all.xml",
+            "snapshot": ".katatay/local/codex_step-c-katatay-operator/junit/20261206T020150.967Z_jtl-Jtg0NbzYD16h4MlwulEMupWjP0lP05Dxf6cDjMU.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/codex_step-c-katatay-operator/junit/analysis/20261206T020150.990Z_2pMwdR7BbnVYQCb2wkNw6E7pV_GYqpTR9qUbdANRo5o.json"
+          }
+        ],
+        "summary": {
+          "total": 121,
+          "passed": 121,
+          "failed": 0,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "coverage",
+        "status": "ok",
+        "reason": "every folder is at or above its minimum",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw LCOV coverage",
+            "snapshot": ".katatay/local/codex_step-c-katatay-operator/coverage/20261206T020151.226Z_ZEheMmFCTgcXw0cVLbwd8CthQw9EjzW_HwMeWFrtH1k.lcov"
+          },
+          {
+            "role": "analysis",
+            "title": "Coverage thresholds and changed lines",
+            "snapshot": ".katatay/local/codex_step-c-katatay-operator/coverage/20261206T020151.227Z_17wUrKO95d67LfZFNa6LFbzcY8u4tdFjOHfkysM66dY.json"
+          }
+        ],
+        "summary": {
+          "folders": [
+            {
+              "folder": "src/",
+              "lines": {
+                "percent": 100,
+                "target": 90
+              },
+              "branches": {
+                "percent": 95.9,
+                "target": 85
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "mutation",
+        "status": "partial",
+        "reason": "Mutation measurement is incomplete: 142 mutants, 81 caught, 14 survived",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw mutation results",
+            "snapshot": ".katatay/local/codex_step-c-katatay-operator/mutation/raw/20261206T020652.120Z_quqq9sbY1ypHRxo2Ol4OBtzngEiwrcVRbt4NPjo1xcc.json"
+          },
+          {
+            "role": "analysis",
+            "title": "Mutation findings and limitations",
+            "snapshot": ".katatay/local/codex_step-c-katatay-operator/mutation/findings/20261206T020652.121Z_6FxdG_DukfJMeQomn500DDxi9pJHNe12VqYa8UjqDzo.json"
+          }
+        ],
+        "summary": {
+          "totalMutants": 142,
+          "killed": 81,
+          "survived": 14,
+          "unproved": 13,
+          "ignored": 34,
+          "errored": 0
+        }
+      },
+      {
+        "name": "harness-version",
+        "status": "failed",
+        "reason": "findings (exit 1)",
+        "evidence": [],
+        "summary": {
+          "outcome": "findings",
+          "exitCode": 1
+        }
+      },
+      {
+        "name": "git-secrets",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      }
+    ]
+  }
+}

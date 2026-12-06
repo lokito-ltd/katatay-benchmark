@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "seq": 16,
+  "prev": "c3b736f0029945a9161178df358ccf4594e2295cbbcc27e4e4fea684dd94fcbd",
+  "ts": "2026-12-06T02:27:33.544Z",
+  "event": "record_held",
+  "payload": {
+    "treeFingerprint": "0505bc83c00c7c643b9c40eb5ddc9683d747cf6a675254cf93f6b1d03e116ebc",
+    "note": null,
+    "gaps": {
+      "uncoveredLines": 0,
+      "uncaughtMutants": 12
+    },
+    "changeReportSnapshot": ".katatay/local/codex_step-c-katatay-operator/change-report/20261206T022733.537Z_prGzlKMNHjjIVgEyxVUT_0jxv8MX2Squ4qKtkO-tGBQ.json"
+  }
+}

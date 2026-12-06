@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { root } from '../../src/process.ts';
@@ -54,5 +54,15 @@ test('the entry point reports a rejected invocation through stderr and exit stat
   const diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {});
   await startCli('--workload', 'unknown');
   expect(process.exitCode).toBe(1);
-  expect(diagnostic).toHaveBeenCalledWith('Error: Use --workflow <vanilla|prompt-guardrails> --workload farewell or --replay <run-id>');
+  expect(diagnostic).toHaveBeenCalledWith('Error: Use --workflow <vanilla|prompt-guardrails|katatay> --workload farewell or --replay <run-id>');
+});
+
+test('the katatay CLI creates run evidence when the participant credential is missing', async () => {
+  await installDockerFixture(store);
+  vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', undefined);
+  await startCli('--workflow', 'katatay', '--workload', 'farewell');
+  const [id] = await readdir(join(store, 'runs'));
+  const report = JSON.parse(await readFile(join(store, 'runs', id, 'result.json'), 'utf8'));
+  expect(report).toMatchObject({workflow:'katatay', completion:'missing_credential'});
+  expect(process.exitCode).toBe(1);
 });

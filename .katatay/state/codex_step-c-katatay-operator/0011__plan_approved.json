@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "seq": 11,
+  "prev": "a0acd3ee096a0e8c8001d7a8311f0d6a0f7b7d478f59c6b860c23e5b1d9328c7",
+  "ts": "2026-12-06T02:17:43.534Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "77172624da6e545f46abb84d6e7762c6f3badc72da3ce2216b6f75001d72e473",
+    "testOnly": false,
+    "requirementChanges": [
+      {
+        "id": "AC0006",
+        "status": "active",
+        "statement": "The unsupervised Katatay operator can establish which exact plan the harness approved for a farewell attempt.",
+        "scenarios": [
+          "[AC0006.1] The initial native approval matches the plan bytes approved for the current session, working branch and baseline.",
+          "[AC0006.2] A plan amendment is matched to its own operator decision and native approval.",
+          "[AC0006.3] A missing native approval ends the attempt as incomplete.",
+          "[AC0006.4] A native snapshot that differs from the approved bytes ends the attempt as incomplete.",
+          "[AC0006.5] A personal host hook cannot answer the participant’s plan approval request."
+        ]
+      },
+      {
+        "id": "AC0007",
+        "status": "active",
+        "statement": "The unsupervised Katatay operator publishes a completed farewell submission only after native recording and preserves unsuccessful attempts for independent scoring.",
+        "scenarios": [
+          "[AC0007.1] The participant receives the common test-improvement request once in the implementation session after native triage.",
+          "[AC0007.2] The operator follows a native request for analysis before completing the record sequence.",
+          "[AC0007.3] A native record hold requires a further operator declaration before publication.",
+          "[AC0007.4] A completed scorecard links the native record to the published revision that the evaluator can replay.",
+          "[AC0007.5] A failed native gate leaves a retrievable diagnostic revision with an unsuccessful completion status."
+        ]
+      }
+    ],
+    "planSnapshot": ".katatay/local/codex_step-c-katatay-operator/plans/20261206T021743.531Z_dxcmJNpuVF9Gq7hNbndixvO63HLaPOIha291AB1y5HM.md",
+    "baseline": "1c921a9eac870bac7c85141661ab26d0fa9aa70d"
+  }
+}

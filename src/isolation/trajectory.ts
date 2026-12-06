@@ -53,13 +53,17 @@ async function checkFiles(dir: string, secret?: string) {
   }
 }
 
-export async function capture(tree: Awaited<ReturnType<typeof checkout>>, start: string, step: string, secret?: string) {
+export async function capture(tree: Awaited<ReturnType<typeof checkout>>, start: string, step: string, secret?: string, publication?: { ref: string; tree?: string }) {
   await checkFiles(tree.files, secret);
-  await tree.command(['add', '--force', '--all', '--', '.']);
+  await tree.command(publication ? ['add', '--all', '--', '.'] : ['add', '--force', '--all', '--', '.']);
   const index = await tree.command(['write-tree']);
-  if (index === await tree.command(['rev-parse', start + '^{tree}'])) return { status: 'unchanged', sha: start };
+  if (publication?.tree && index !== publication.tree) throw new Error('Captured tree differs from the native recorded index');
+  if (index === await tree.command(['rev-parse', start + '^{tree}'])) {
+    if (publication) await tree.command(['push', 'origin', start + ':' + publication.ref]);
+    return { status: 'unchanged', sha: start };
+  }
   await tree.command(['commit', '-qm', `Capture ${step}`]);
   const sha = await tree.command(['rev-parse', 'HEAD']);
-  await tree.command(['push', 'origin', 'HEAD:refs/heads/main']);
+  await tree.command(['push', 'origin', 'HEAD:' + (publication?.ref ?? 'refs/heads/main')]);
   return { status: 'captured', sha };
 }
