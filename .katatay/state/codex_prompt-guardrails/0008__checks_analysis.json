@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 8,
+  "prev": "954b9e42ca3cee3ef802a07e4c0fd66958c1fa7adaa3b149a81927da6ca4bde4",
+  "ts": "2026-12-05T22:07:57.385Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 7,
+    "summary": "All 80 tests passed, including the strengthened checks for workflow selection, instruction evidence and the exact Claude arguments on both turns. All nine changed executable lines ran. The ten surviving mutants came from verification 4, before these tests changed. Run ktty mutate to measure how many the current suite catches before deciding whether further changes are needed.",
+    "analysisSnapshot": ".katatay/local/codex_prompt-guardrails/checks-analysis/20261205T220757.383Z_xVnOnsZLR3sw1G6Rp1Y7Vozmpagx6b27XR5jXk5emMc.txt"
+  }
+}

@@ -51,7 +51,7 @@ export async function conductSession(send: (id: string, resume: boolean, prompt:
   return { id, turns, tokens, status: turns.at(-1)!.status };
 }
 
-export async function develop(files: string, credential: string, image: string) {
+export async function develop(files: string, credential: string, image: string, engineeringInstructions?: string) {
   const name = 'farewell-' + randomUUID();
   const user = `${process.getuid!()}:${process.getgid!()}`;
   const docker = (args: string[]) => checked('docker', args);
@@ -68,6 +68,7 @@ export async function develop(files: string, credential: string, image: string) 
     return { version, ...await conductSession((id, resume, prompt) => run('docker', [
       'exec', '--env', 'CLAUDE_CODE_OAUTH_TOKEN', name, 'claude', '-p', '--verbose',
       '--output-format', 'stream-json', '--model', model, resume ? '--resume' : '--session-id', id,
+      ...(engineeringInstructions === undefined ? [] : ['--append-system-prompt', engineeringInstructions]),
       '--allowedTools', 'Bash,Edit,Write,Read,Glob,Grep', '--', prompt,
     ], undefined, { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: credential })) };
   } finally {

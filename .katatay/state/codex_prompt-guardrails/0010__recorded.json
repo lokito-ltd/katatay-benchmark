@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "seq": 10,
+  "prev": "23de5b8023500734664d526281003eb60a431c724a183222f40b0e8ac5601a79",
+  "ts": "2026-12-06T00:45:55.317Z",
+  "event": "recorded",
+  "payload": {
+    "treeFingerprint": "469402589e7fd561b94493a7b3dd4c52e4d38a7c5543972776999d88d82d0ea6",
+    "changes": "1e14978933dd24af984bce092cd34a3af6feac40ca422e37ec6d6ac39b3237db",
+    "files": [
+      "requirements/changes/20261206T004531.838Z__prompt_guardrails_farewell.md"
+    ]
+  }
+}

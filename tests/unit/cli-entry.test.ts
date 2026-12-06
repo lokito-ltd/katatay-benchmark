@@ -54,5 +54,5 @@ test('the entry point reports a rejected invocation through stderr and exit stat
   const diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {});
   await startCli('--workload', 'unknown');
   expect(process.exitCode).toBe(1);
-  expect(diagnostic).toHaveBeenCalledWith('Error: Use --workflow vanilla --workload farewell or --replay <run-id>');
+  expect(diagnostic).toHaveBeenCalledWith('Error: Use --workflow <vanilla|prompt-guardrails> --workload farewell or --replay <run-id>');
 });

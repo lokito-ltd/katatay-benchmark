@@ -29,6 +29,7 @@ test('refuses mixed launch and replay options and storage inside the checkout', 
 });
 
 test.each([
+  ['--workflow', '', '--workload', 'farewell'],
   ['--workflow', 'prompt', '--workload', 'farewell'],
   ['--workflow', 'vanilla', '--workload', 'unknown'],
 ])('rejects an unsupported workflow or workload before launch (%s %s %s %s)', async (...args) => {
@@ -164,5 +165,5 @@ test('reports missing executables and command failures', async () => {
 test('the Node entry point prints a usage error and exits unsuccessfully', async () => {
   const result = await run(process.execPath, [join(root, 'src/bench.ts'), '--workload', 'unknown']);
   expect(result.code).toBe(1);
-  expect(result.stderr).toContain('Use --workflow vanilla --workload farewell or --replay <run-id>');
+  expect(result.stderr).toContain('Use --workflow <vanilla|prompt-guardrails> --workload farewell or --replay <run-id>');
 });

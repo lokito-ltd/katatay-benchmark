@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "seq": 1,
+  "prev": null,
+  "ts": "2026-12-05T21:33:28.888Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "e817bac0fcaf1a92d6657084192df18552713595042e72b90400fb989f10b5e1",
+    "testOnly": false,
+    "requirementChanges": [
+      {
+        "id": "AC0005",
+        "status": "active",
+        "statement": "An operator can compare vanilla and prompt-guardrails farewell submissions from the same seed under the same delivery and scoring protocol.",
+        "scenarios": [
+          "[AC0005.1] Both workflows start from the same product revision and receive the same two operator messages in one session per run.",
+          "[AC0005.2] Only the prompt-guardrails participant receives the versioned engineering instructions on both turns.",
+          "[AC0005.3] The guardrails scorecard identifies the exact engineering instructions supplied to the participant.",
+          "[AC0005.4] Captured revisions from either workflow can be scored and replayed with the same behavioural and participant measurements."
+        ]
+      }
+    ],
+    "planSnapshot": ".katatay/local/codex_prompt-guardrails/plans/20261205T213328.880Z_6Be6wPyvGpLWZXCEGS3xhVJxNZUELnK5BAD7mJ8QteE.md",
+    "baseline": "3030dbe0382439bf31b55433e365aba3bd062562"
+  },
+  "branch": "codex/prompt-guardrails"
+}
