@@ -42,7 +42,7 @@ export async function replay(store: string, id: string) {
 
 export async function main(args: string[]) {
   const { values } = parseArgs({ args, options: {
-    workflow: { type: 'string' }, workload: { type: 'string' }, replay: { type: 'string' },
+    workflow: { type: 'string' }, workload: { type: 'string' }, model: { type: 'string' }, replay: { type: 'string' },
     compare: { type: 'string' }, steps: { type: 'string' }, resume: { type: 'string' },
   } });
   if (values.compare && Object.keys(values).length === 1) {
@@ -57,9 +57,9 @@ export async function main(args: string[]) {
   if (values.resume && Object.keys(values).length === 1) return resumeSequence(await evidenceRoot(), values.resume);
   if ((values.workflow !== 'vanilla' && values.workflow !== 'prompt-guardrails' && values.workflow !== 'katatay') || values.workload !== 'orders' || values.compare !== undefined || values.replay !== undefined ||
     values.resume !== undefined || (values.steps !== undefined && !/^[1-9]\d*$/.test(values.steps))) {
-    throw new Error('Use --workflow <vanilla|prompt-guardrails|katatay> --workload orders [--steps N], --resume <trajectory-id>, --replay <run-id>, or --compare <id1,id2,id3>');
+    throw new Error('Use --workflow <vanilla|prompt-guardrails|katatay> --workload orders [--steps N] [--model <model-id>], --resume <trajectory-id>, --replay <run-id>, or --compare <id1,id2,id3>');
   }
-  return startSequence(await evidenceRoot(), values.workflow, values.steps ? Number(values.steps) : undefined);
+  return startSequence(await evidenceRoot(), values.workflow, values.steps ? Number(values.steps) : undefined, values.model);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

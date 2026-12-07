@@ -77,7 +77,9 @@ async function main() {
       }
     }
     let events=read('turn').replaceAll('SESSION',session);
-    if(mode==='wrong-model') events=events.replaceAll('claude-opus-5-5','other-model');
+    const reportedModel = mode==='wrong-model' ? 'other-model' : args[args.indexOf('--model')+1];
+    events=events.replaceAll('"claude-opus-5-5"',()=>JSON.stringify(reportedModel));
+    if(mode==='wrong-model') events=events.replace('"is_error":false','"is_error":false,"total_cost_usd":0.125');
     if(mode==='incomplete') {events=events.replace('"is_error":false','"is_error":true');process.exitCode=1;}
     if(exists('infra-remaining') && Number(read('infra-remaining'))>0) {
       put('infra-remaining',String(Number(read('infra-remaining'))-1));

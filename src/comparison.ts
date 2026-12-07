@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { experimentDigest, type Trajectory } from './sequence.ts';
+import { isModelId } from './operator/session.ts';
 import { readOptional, type deliver } from './sequence-attempt.ts';
 import { digest } from './evaluation/workload.ts';
 
@@ -10,7 +11,7 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 async function trajectory(store: string, id: string): Promise<Trajectory> {
   if (!uuid.test(id)) throw new Error('Invalid trajectory ID');
   const state = JSON.parse(await readFile(join(store,'trajectories',id,'trajectory.json'),'utf8')) as Trajectory;
-  if (state.format !== 1 || id !== state.trajectoryId || !state.schedule.model || !state.schedule.experiment ||
+  if (state.format !== 1 || id !== state.trajectoryId || !isModelId(state.schedule.model) || !state.schedule.experiment ||
       state.seed !== state.schedule.experiment.seed || state.schedule.experimentDigest !== experimentDigest(state.schedule) ||
       state.scheduleDigest !== digest(JSON.stringify(state.schedule)) || state.steps.length !== state.schedule.releases.length) {
     throw new Error('Invalid frozen experiment inputs for ' + id);

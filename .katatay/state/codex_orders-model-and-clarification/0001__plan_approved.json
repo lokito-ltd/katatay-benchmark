@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "seq": 1,
+  "prev": null,
+  "ts": "2026-12-07T23:30:40.860Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "3aea43c0ec225e7d7ea6182c82f8e4079219a0ac37d390137644c878008be4f8",
+    "testOnly": false,
+    "requirementChanges": [
+      {
+        "id": "AC0013",
+        "status": "active",
+        "statement": "Every participant turn uses the Claude model selected at trajectory launch, which defaults to claude-opus-5-5.",
+        "scenarios": [
+          "[AC0013.1] A trajectory launched without a model selection requests claude-opus-5-5 on every participant turn.",
+          "[AC0013.2] A participant turn reporting a different model cannot complete successfully.",
+          "[AC0013.3] A trajectory launched with an explicit model requests that model on every participant turn across releases.",
+          "[AC0013.4] Resuming a trajectory requests its saved model for outstanding participant turns.",
+          "[AC0013.5] A replacement attempt requests the model selected at trajectory launch."
+        ]
+      }
+    ],
+    "planSnapshot": ".katatay/local/codex_orders-model-and-clarification/plans/20261207T233040.856Z_OupDwOwiXn1-phgsgvjkB5IZoKw305ATdkTIeACL5Pg.md",
+    "baseline": "c2d9217e93a7eefd6fd9033b478be17e3b1ca5d4"
+  },
+  "branch": "codex/orders-model-and-clarification"
+}

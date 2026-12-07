@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "seq": 6,
+  "prev": "90a084e069e43b0fdec0f990fc95d0c346f6b70dc41ab4de8ead08c299f505de",
+  "ts": "2026-12-07T23:53:38.499Z",
+  "event": "declared",
+  "payload": {
+    "treeFingerprint": "da5cc73aa27d92b39531a62728bec457cec32dd521af89362b86e31fe5856f64",
+    "note": null,
+    "gaps": {
+      "uncoveredLines": 0,
+      "uncaughtMutants": 0
+    },
+    "summary": [
+      "prediction: 17 surprises · protected files: 3 · risk: HIGH",
+      "AC scenarios: 3 added, 1 reworded, 0 retired",
+      "tests: 15 added, 3 modified, 1 removed",
+      "change coverage 100% (11 of 11 lines) · mutants: 0 caught, 0 survived (inconclusive run)",
+      "follow-ups +0 −0 · code +21 −14 lines",
+      "2 setup warnings"
+    ],
+    "changeReportSnapshot": ".katatay/local/codex_orders-model-and-clarification/change-report/20261207T235338.496Z_nj3B7K0Af2YAfpHwlfdo3oPfH1GUIX9t1aSR26zMmQE.json"
+  }
+}

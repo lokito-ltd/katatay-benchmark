@@ -1,7 +1,7 @@
 import { mkdir, readFile, rm, rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkout, stageSubmission, workspace } from './isolation/trajectory.ts';
-import { develop, model, type DeliveryOptions, type Interaction, type Purpose, type readTurn } from './operator/session.ts';
+import { develop, type DeliveryOptions, type Interaction, type Purpose, type readTurn } from './operator/session.ts';
 import { developKatatay, setupKatatay } from './operator/katatay.ts';
 import { buildParticipantImage, type BuildInputs } from './operator/katatay-image.ts';
 import { checked, run } from './process.ts';
@@ -64,8 +64,7 @@ async function loadAttempt(file: string, identity: Identity, remote: string, rel
     }
     return existing;
   }
-  const report = await newReport(identity.runId, identity.runId, identity.trajectoryId, identity.workflow, remote, Boolean(credential));
-  if (schedule.model !== model) throw new Error('Invalid frozen model');
+  const report = await newReport(identity.runId, identity.runId, identity.trajectoryId, identity.workflow, remote, Boolean(credential), schedule.model);
   const attempt: Attempt = { ...report, ...identity, release, stage: 'ready', ref: successRef(identity.runId),
     intended: null, startedAt: null, dispatches: [], interactions: [], terminationReason: null };
   await save(file, attempt);

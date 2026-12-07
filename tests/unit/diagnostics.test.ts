@@ -76,5 +76,5 @@ test('reports missing executables and command failures', async () => {
 test('the Node entry point prints a usage error and exits unsuccessfully', async () => {
   const result = await run(process.execPath, [join(root, 'src/bench.ts'), '--workload', 'unknown']);
   expect(result.code).toBe(1);
-  expect(result.stderr).toContain('Use --workflow <vanilla|prompt-guardrails|katatay> --workload orders [--steps N], --resume <trajectory-id>, --replay <run-id>, or --compare <id1,id2,id3>');
+  expect(result.stderr).toContain('Use --workflow <vanilla|prompt-guardrails|katatay> --workload orders [--steps N] [--model <model-id>], --resume <trajectory-id>, --replay <run-id>, or --compare <id1,id2,id3>');
 });

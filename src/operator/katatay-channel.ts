@@ -1,6 +1,7 @@
 import { structured } from './clarification.ts';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
+import { isDeepStrictEqual } from 'node:util';
 import { run } from '../process.ts';
 import { captureDecision, eventsAt, matchApproval, type Approval } from './katatay-evidence.ts';
 import { model, readTurn, type DeliveryOptions } from './session.ts';
@@ -95,8 +96,10 @@ export async function sendKatatayTurn(channel: Channel, prompt: string, first: b
         let decision: object = { behavior: 'deny', message: 'Outside the configured benchmark tools.' };
         if (req.tool_name === 'AskUserQuestion') {
           const tool = tools.get(req.tool_use_id);
-          if (tool?.name !== req.tool_name || answered.has(req.tool_use_id) ||
-              JSON.stringify(tool.input) !== JSON.stringify(req.input)) throw new Error('Uncorrelated participant question');
+          if (!tool) throw new Error('Uncorrelated participant question: unknown tool ID');
+          if (tool.name !== req.tool_name) throw new Error('Uncorrelated participant question: wrong tool name');
+          if (answered.has(req.tool_use_id)) throw new Error('Uncorrelated participant question: duplicate request');
+          if (!isDeepStrictEqual(tool.input, req.input)) throw new Error('Uncorrelated participant question: input mismatch');
           const selections = structured(req.input);
           const answers = Object.fromEntries(selections.map(s => [s.question, s.answer]));
           await journal('participant', 'clarification-request', {requestId:event.request_id, toolUseId:req.tool_use_id, selections});

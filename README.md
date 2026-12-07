@@ -12,7 +12,7 @@ Each arm answers blocking participant questions in the current session. The oper
 
 ## Local setup and rehearsal
 
-Use Node 26.12.0, npm 11.20.0, Katatay 0.3.1 on the host, and a local Docker engine that can bind-mount the evidence directory. Install dependencies with `npm ci`. All arms use Claude Code 2.1.316 and `claude-opus-5-5`. The native participant image installs the digest-pinned Katatay 0.3.0 release.
+Use Node 26.12.0, npm 11.20.0, Katatay 0.3.1 on the host, and a local Docker engine that can bind-mount the evidence directory. Install dependencies with `npm ci`. All arms use Claude Code 2.1.316. The native participant image installs the digest-pinned Katatay 0.3.0 release.
 
 ```sh
 node workloads/orders/calibration/run.mjs
@@ -30,6 +30,14 @@ npm run bench -- --workflow vanilla --workload orders
 npm run bench -- --workflow prompt-guardrails --workload orders
 npm run bench -- --workflow katatay --workload orders
 ```
+
+These launches default to `claude-opus-5-5`. To select a different model in any workflow, supply its exact Claude model ID at launch. For example, replace `<model-id>` below with the ID Claude will report.
+
+```sh
+npm run bench -- --workflow katatay --workload orders --model '<model-id>'
+```
+
+The trajectory keeps that model for every release, retry and resumed turn. Matched comparisons require the same model across all three workflows. The `--model` option is valid only on a new launch.
 
 The default evidence directory is `~/.local/share/katatay-benchmark/http-orders-v1`. Set `BENCHMARK_STORE` to select another parent directory outside the checkout. Use the printed trajectory and run IDs for recovery, independent replay and matched comparison.
 
