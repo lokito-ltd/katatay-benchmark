@@ -8,7 +8,7 @@ import * as measurements from '../../src/evaluation/participant.ts';
 import * as evidence from '../../src/run-evidence.ts';
 import * as host from '../../src/process.ts';
 import { json } from '../support/store.ts';
-import { manifest, reportPath, sequenceArgs, sequenceStore } from '../support/sequence.ts';
+import { logEntries, manifest, reportPath, sequenceArgs, sequenceStore } from '../support/sequence.ts';
 
 let store: string;
 let bin: string;
@@ -93,6 +93,46 @@ test('Repeated or concurrent recovery preserves completed results and sends at m
 async function failDeliveries(remaining: number) {
   await writeFile(join(bin,'infra-remaining'),String(remaining));
 }
+
+test('Resuming a trajectory requests its saved model for outstanding participant turns. [AC0013.4]', async () => {
+  await setup('prompt-guardrails', 'asks');
+  vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', undefined);
+  const selected = 'fixture-recovery-model';
+  await expect(main([...sequenceArgs('prompt-guardrails'), '--model', selected])).rejects.toThrow('Development needs');
+  const state = await manifest(store);
+  expect(state.schedule.model).toBe(selected);
+  await expect(readFile(join(bin, 'messages'))).rejects.toMatchObject({code:'ENOENT'});
+  vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', 'local-fixture-token');
+  expect(await main(['--resume', state.trajectoryId])).toBe(0);
+  const calls: string[][] = (await logEntries(join(bin, 'calls'))).filter(args => args.includes('--model'));
+  for (const step of state.steps) {
+    const report = await json(reportPath(store, step.attempts[0]));
+    const turns = calls.filter(args => args.includes(report.session.id));
+    expect(turns).toHaveLength(2);
+    expect(turns[0]).toContain('--session-id');
+    expect(turns[1]).toContain('--resume');
+    expect(turns.map(args => args[args.indexOf('--model') + 1])).toEqual([selected, selected]);
+  }
+}, 30000);
+
+test('A replacement attempt requests the model selected at trajectory launch. [AC0013.5]', async () => {
+  await setup();
+  await failDeliveries(1);
+  const selected = 'fixture-retry-model';
+  expect(await main(['--workflow', 'vanilla', '--workload', 'orders', '--steps', '1', '--model', selected])).toBe(0);
+  const state = await manifest(store);
+  const attempts = state.steps[0].attempts;
+  expect(attempts).toHaveLength(2);
+  const calls: string[][] = (await logEntries(join(bin, 'calls'))).filter(args => args.includes('--model'));
+  expect(calls).toHaveLength(2);
+  for (const [index, id] of attempts.entries()) {
+    const report = await json(reportPath(store, id));
+    expect(report.completion).toBe(index === 0 ? 'infrastructure_error' : 'completed');
+    expect(report.pins.model).toBe(selected);
+    expect(calls[index]).toContain(report.session.id);
+    expect(calls[index][calls[index].indexOf('--model') + 1]).toBe(selected);
+  }
+}, 30000);
 
 test('A confirmed development infrastructure failure before publication permits one automatic replacement from the same starting revision. [AC0010.3]', async () => {
   await setup();

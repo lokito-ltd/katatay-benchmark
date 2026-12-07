@@ -43,6 +43,8 @@ function appendGrant(plan, toolId) {
 function conversation() {
   const session = args[args.indexOf(args.includes('--resume') ? '--resume' : '--session-id') + 1];
   let pending;
+  const clarification = fs.existsSync(local('clarification.json')) ? JSON.parse(read('clarification.json')) : null;
+  let nextPermission = 0;
   const assistant = content => emit({ type: 'assistant', session_id: session,
     message: { id: 'm', model: mode === 'wrong-model' ? 'other-model' : args[args.indexOf('--model') + 1], content, usage: { output_tokens: 7 } } });
   const complete = () => emit({ type: 'result', session_id: session, subtype: 'success', usage: { output_tokens: 11 } });
@@ -53,10 +55,22 @@ function conversation() {
       request: { subtype: 'can_use_tool', tool_name: 'ExitPlanMode', tool_use_id: mode === 'wrong-tool' ? 'other' : tool,
         input: tool === 'initial' ? {} : { plan } } });
   }
+  function presentPlan() {
+    assistant([{type:'tool_use', name:'Write', id:'write', input:{file_path:'/home/participant/.claude/plans/plan.md'}}]);
+    request('initial', initialPlan);
+  }
   const lines = createInterface({ input: process.stdin });
   lines.on('line', async line => {
     const msg = JSON.parse(line);
     if (msg.type === 'control_response') {
+      if (clarification) {
+        fs.appendFileSync(local('responses.jsonl'), JSON.stringify({session, ...msg}) + '\n');
+        if (!pending) {
+          if (nextPermission < clarification.requests.length) emit(clarification.requests[nextPermission++]);
+          else presentPlan();
+          return;
+        }
+      }
       assert.equal(msg.response.request_id, 'request-' + pending.tool);
       assert.equal(msg.response.response.behavior, 'allow');
       appendGrant(pending.plan, pending.tool);
@@ -73,8 +87,10 @@ function conversation() {
     assistant([{ type: 'text', text: 'Working.' }]);
     if (mode === 'wrong-session') { emit({ type: 'user', session_id: 'other', message: { content: [] } }); return; }
     if (!args.includes('--resume')) {
-      assistant([{type:'tool_use', name:'Write', id:'write', input:{file_path:'/home/participant/.claude/plans/plan.md'}}]);
-      request('initial', initialPlan);
+      if (clarification) {
+        assistant([clarification.tool]);
+        emit(clarification.requests[nextPermission++]);
+      } else presentPlan();
       return;
     }
     if (read('phase') === 'implementing') {

@@ -29,6 +29,17 @@ test.each([
   expect(await readdir(store)).not.toContain('trajectories');
 });
 
+test.each(['--resume', '--replay', '--compare'])('%s rejects a model override before opening saved evidence', async mode => {
+  const before = await readdir(store);
+  await expect(main([mode, 'unused', '--model', 'fixture'])).rejects.toThrow('Use --workflow');
+  expect(await readdir(store)).toEqual(before);
+});
+
+test('a blank model is rejected before launch writes trajectory evidence', async () => {
+  await expect(main([...sequenceArgs('vanilla'), '--model', '  '])).rejects.toThrow('nonblank Claude model ID');
+  expect(await readdir(store)).not.toContain('trajectories');
+});
+
 test('recovery refuses a changed schedule, invalid attempt identities and an unexpected step count', async () => {
   vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', undefined);
   await expect(main(sequenceArgs('vanilla'))).rejects.toThrow('Development needs');

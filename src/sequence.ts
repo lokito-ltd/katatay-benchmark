@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { score } from './evaluation/score.ts';
-import { model, claudeVersion } from './operator/session.ts';
+import { model as defaultModel, claudeVersion, isModelId } from './operator/session.ts';
 import { freezeBuildInputs, katatayPin } from './operator/katatay-image.ts';
 import { measurementPins, pendingMeasurements } from './evaluation/participant.ts';
 import type { Observation } from './evaluation/scenarios.ts';
@@ -29,7 +29,8 @@ export function experimentDigest(schedule: Schedule) {
     schedule.releases, schedule.improvement, schedule.engineeringInstructions])).digest('hex');
 }
 
-export async function startSequence(store: string, workflow: Workflow, count: number | undefined) {
+export async function startSequence(store: string, workflow: Workflow, count: number | undefined, model = defaultModel) {
+  if (!isModelId(model)) throw new Error('Expected a nonblank Claude model ID');
   const releases = await readReleases(count);
   const trajectoryId = randomUUID();
   const dir = join(store, 'trajectories', trajectoryId);
@@ -143,7 +144,7 @@ export async function resumeSequence(store: string, trajectoryId: string) {
     lock.exec('BEGIN EXCLUSIVE');
     const state: Trajectory = JSON.parse(await readFile(join(dir, 'trajectory.json'), 'utf8'));
     const ids = state.steps.flatMap(step => [step.id, ...step.attempts]);
-    if (state.format !== 1 || state.schedule.model !== model || !state.schedule.experiment || (state.schedule.experiment.seed !== state.seed ||
+    if (state.format !== 1 || !isModelId(state.schedule.model) || !state.schedule.experiment || (state.schedule.experiment.seed !== state.seed ||
         state.schedule.experimentDigest !== experimentDigest(state.schedule))) throw new Error('Trajectory identity or schedule mismatch');
     if (state.trajectoryId !== trajectoryId || state.scheduleDigest !== digest(state.schedule) ||
         !state.steps.length || state.steps.length !== state.schedule.releases.length ||

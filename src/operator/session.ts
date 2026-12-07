@@ -5,6 +5,9 @@ import { sendKatatayTurn, type Channel } from './katatay-channel.ts';
 import { plainQuestions } from './clarification.ts';
 
 export const model = 'claude-opus-5-5';
+export function isModelId(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
 export const claudeVersion = '2.1.316';
 export class ContainerStopError extends Error {}
 

@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { develop, claudeVersion, model } from './operator/session.ts';
+import { develop, claudeVersion, model as defaultModel } from './operator/session.ts';
 import { score } from './evaluation/score.ts';
 import { measureParticipant, measurementPins, pendingMeasurements, type Measurements } from './evaluation/participant.ts';
 import { summarize, type Observation, type TestIdentity } from './evaluation/scenarios.ts';
@@ -70,7 +70,7 @@ export async function evaluate(record: EvaluationRecord, file: string) {
   return record.evaluation;
 }
 
-export async function newReport(runId: string, stepId: string, trajectoryId: string, workflow: Workflow, remote: string, credentialAvailable: boolean) {
+export async function newReport(runId: string, stepId: string, trajectoryId: string, workflow: Workflow, remote: string, credentialAvailable: boolean, model = defaultModel) {
   return {
     runId, stepId, trajectoryId, workflow, format: 1, workload: 'orders', remote,
     release: null as Release | null, previousCases: [] as TestIdentity[],

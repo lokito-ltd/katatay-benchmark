@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "seq": 7,
+  "prev": "e42a4aa977ca8bf529903426e3d553e939686652e6d025e8aed37c881fcebd77",
+  "ts": "2026-12-07T23:54:32.147Z",
+  "event": "recorded",
+  "payload": {
+    "treeFingerprint": "da5cc73aa27d92b39531a62728bec457cec32dd521af89362b86e31fe5856f64",
+    "changes": "956227557dc1fc79fd4ed1439a698984b4c58310cb012db0a82a14d7d323e78f",
+    "files": [
+      "requirements/changes/20261207T235353.111Z__trajectory_model_and_clarification.md"
+    ]
+  }
+}

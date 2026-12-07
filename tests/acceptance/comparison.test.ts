@@ -60,12 +60,51 @@ describe('matched synthetic releases', () => {
     }
   });
 
-  test('A new run requests claude-opus-5-5 on every participant turn. [AC0013.1]', () => {
+  test('A trajectory launched without a model selection requests claude-opus-5-5 on every participant turn. [AC0013.1]', () => {
+    expect(states.map(s => s.schedule.model)).toEqual(arms.map(() => 'claude-opus-5-5'));
     for (const turns of commands) {
       expect(turns.length).toBeGreaterThanOrEqual(2);
       expect(turns.map(args=>args[args.indexOf('--model')+1])).toEqual(Array(turns.length).fill('claude-opus-5-5'));
     }
   });
+
+  test('A trajectory launched with an explicit model requests that model on every participant turn across releases. [AC0013.3]', async () => {
+    const selected = 'fixture-alternate-model';
+    const known = new Set(ids());
+    const explicitIds: string[] = [];
+    const loader = vi.spyOn(definitions, 'readReleases').mockResolvedValue(states[0].schedule.releases);
+    try {
+      for (const workflow of arms) {
+        const bin = await transport(workflow, workflow === 'katatay' ? 'recorded' : 'asks');
+        expect(await main(['--workflow', workflow, '--workload', 'orders', '--steps', '2', '--model', selected])).toBe(0);
+        const [id] = (await readdir(join(store, 'trajectories'))).filter(n => !n.endsWith('.git') && !known.has(n));
+        known.add(id);
+        explicitIds.push(id);
+        const state: Trajectory = await json(join(store, 'trajectories', id, 'trajectory.json'));
+        expect(state.schedule.model).toBe(selected);
+        expect(state.schedule.experimentDigest).toBe(experimentDigest(state.schedule));
+        expect(state.schedule.experimentDigest).not.toBe(states[0].schedule.experimentDigest);
+        const calls: string[][] = (await logEntries(join(bin, workflow === 'katatay' ? 'channels' : 'calls')))
+          .filter(args => args.includes('--model'));
+        expect(state.steps).toHaveLength(2);
+        for (const step of state.steps) {
+          const report = await json(reportPath(store, step.attempts[0]));
+          expect(report.pins.model).toBe(selected);
+          const purposes = report.dispatches.map((d: {purpose: string}) => d.purpose);
+          expect(purposes).toEqual(expect.arrayContaining(workflow === 'katatay'
+            ? ['product', 'native-continuation', 'post-triage-improvement', 'record'] : ['product', 'clarification']));
+          const turns = calls.filter(args => args.includes(report.session.id));
+          expect(turns).toHaveLength(purposes.length);
+          for (const [index, args] of turns.entries()) {
+            expect(args[args.indexOf('--model') + 1]).toBe(selected);
+            expect(args).toContain(index === 0 ? '--session-id' : '--resume');
+          }
+        }
+      }
+      expect((await compareTrajectories(store, explicitIds)).model).toBe(selected);
+      await expect(main(['--compare', [ids()[0], ...explicitIds.slice(1)].join(',')])).rejects.toThrow('matching frozen inputs');
+    } finally { loader.mockRestore(); }
+  }, 120000);
 
   test('The operator can compare per-step outcomes and delivery costs from the three saved trajectories. [AC0012.6]', async () => {
     vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN',undefined);
@@ -136,9 +175,12 @@ describe('matched synthetic releases', () => {
 
 test('A participant turn reporting a different model cannot complete successfully. [AC0013.2]',async()=>{
   const fixture=await sequenceStore('vanilla','wrong-model');stores.push(fixture.store);
-  expect(await main(['--workflow','vanilla','--workload','orders','--steps','1'])).toBe(1);
+  expect(await main(['--workflow','vanilla','--workload','orders','--steps','1','--model','fixture-selected'])).toBe(1);
   const state=await manifest(fixture.store);
   const report=await json(reportPath(fixture.store,state.steps[0].attempts[0]));
   expect(report.completion).toBe('model_mismatch');
   expect(report.session.turns[0].models).toEqual(['other-model']);
+  expect(report.pins.model).toBe('fixture-selected');
+  expect(report.dispatches[0].result).toMatchObject({status:'model_mismatch', reportedCostUsd:0.125,
+    usageStatus:'reported', usage:{input_tokens:15,output_tokens:11}});
 },30000);

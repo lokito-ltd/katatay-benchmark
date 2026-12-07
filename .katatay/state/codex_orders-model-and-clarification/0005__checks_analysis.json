@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 5,
+  "prev": "009427668e100772704300fb5f05ea349808226b050bf6708b3c9f704dc5748d",
+  "ts": "2026-12-07T23:45:39.638Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 4,
+    "summary": "All 220 tests passed. Keep the wire-level assertions for model continuity and clarification. The 300-second mutation run checked zero mutants. An operator-run `ktty mutate` can establish which injected changes the tests detect before deciding whether further tests or code repairs are warranted.",
+    "analysisSnapshot": ".katatay/local/codex_orders-model-and-clarification/checks-analysis/20261207T234539.636Z_IMKB9fhrg4i6vVMPmGe7TLb9sFqkJI6Btgn_s_NFGyw.txt"
+  }
+}

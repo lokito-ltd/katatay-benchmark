@@ -55,7 +55,7 @@ test('the entry point reports a rejected invocation through stderr and exit stat
   const diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {});
   await startCli('--workload', 'unknown');
   expect(process.exitCode).toBe(1);
-  expect(diagnostic).toHaveBeenCalledWith('Error: Use --workflow <vanilla|prompt-guardrails|katatay> --workload orders [--steps N], --resume <trajectory-id>, --replay <run-id>, or --compare <id1,id2,id3>');
+  expect(diagnostic).toHaveBeenCalledWith('Error: Use --workflow <vanilla|prompt-guardrails|katatay> --workload orders [--steps N] [--model <model-id>], --resume <trajectory-id>, --replay <run-id>, or --compare <id1,id2,id3>');
 });
 
 test('the katatay CLI creates run evidence when the participant credential is missing', async () => {
