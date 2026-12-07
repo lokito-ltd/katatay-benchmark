@@ -65,7 +65,7 @@ test('separates delivery through capture from the two evaluations and replay', a
   expect(report).toMatchObject({
     workflow: 'vanilla', workload: 'farewell', deliveryMs: 60, evaluatorMs: 100,
     completion: 'completed', recoveryWorkspace: null,
-    pins: { nodeImage, claudeVersion: '2.1.316', model: 'claude-opus-4-6', vitest: '5.0.3' },
+    pins: { nodeImage, claudeVersion: '2.1.316', model: 'claude-opus-5-5', vitest: '5.0.3' },
     benchmark: { sha: await checked('git', ['rev-parse', 'HEAD'], root), sourceDigest: expect.stringMatching(/^[0-9a-f]{64}$/) },
   });
   expect(report.remote).toBe(join(store, 'trajectories', report.trajectoryId + '.git'));

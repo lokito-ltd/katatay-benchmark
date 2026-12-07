@@ -63,10 +63,11 @@ export async function developKatatay(tree: Tree, baseline: string, target: strin
     '--user', user, '--env', 'HOME=/home/participant', '--tmpfs', '/home/participant:mode=1777',
     '--mount', `type=bind,src=${tree.files},dst=/product`, '--tmpfs', '/product/.git:mode=1777',
     '--volume', '/product/node_modules', '--mount', `type=bind,src=${target},dst=/target.git,readonly`,
+    ...(options?.providerFile ? ['--mount', 'type=bind,src=' + options.providerFile + ',dst=/opt/orders/provider.mjs,readonly'] : []),
     '--workdir', '/product', image, 'sleep', 'infinity']);
   const exec = (...args: string[]) => docker(['exec', name, ...args]);
   const id = randomUUID();
-  const channel: Channel = { sessionId: id, container: name, credential, files: tree.files,
+  const channel: Channel = { model: options?.model, sessionId: id, container: name, credential, files: tree.files,
     evidence: evidenceDir, approvals: evidence.approvals, baseline, branch: evidence.branch };
   const turns: Awaited<ReturnType<typeof sendKatatayTurn>>[] = [];
   const tokens: Record<string, number> = {};

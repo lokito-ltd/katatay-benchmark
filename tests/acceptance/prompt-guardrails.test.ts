@@ -62,7 +62,7 @@ test('Only the prompt-guardrails participant receives the versioned engineering 
   for (const [i, guarded] of guardrails.turns.entries()) {
     const plain = vanilla.turns[i]!;
     const sessionFlag = i === 0 ? '--session-id' : '--resume';
-    const options = ['claude', '-p', '--verbose', '--output-format', 'stream-json', '--model', 'claude-opus-4-6', sessionFlag];
+    const options = ['claude', '-p', '--verbose', '--output-format', 'stream-json', '--model', 'claude-opus-5-5', sessionFlag];
     const tail = ['--allowedTools', 'Bash,Edit,Write,Read,Glob,Grep', '--', vanilla.report.session.turns[i].prompt];
     expect(plain.slice(plain.indexOf('claude'))).toEqual([...options, vanilla.report.session.id, ...tail]);
     expect(guarded.slice(guarded.indexOf('claude'))).toEqual([

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "seq": 3,
+  "prev": "801567e55450d31fc37403d30653f0f3fdda55974843b9ce4d8d9d05cd4c5b47",
+  "ts": "2026-12-06T23:56:12.866Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "1d940b2e894749aac832320d26e870cb3e84ad45b98f5c0b5711c56dfde7f8a0",
+    "testOnly": false,
+    "requirementChanges": [
+      {
+        "id": "AC0012",
+        "status": "active",
+        "statement": "An operator can compare saved trajectories from vanilla, prompt guardrails and Katatay that share the same frozen experiment inputs.",
+        "scenarios": [
+          "[AC0012.1] All three workflows receive the same ordered public releases from the same product seed.",
+          "[AC0012.6] The operator can compare per-step outcomes and delivery costs from the three saved trajectories.",
+          "[AC0012.7] Trajectories with different frozen experiment inputs are refused as a matched comparison."
+        ]
+      },
+      {
+        "id": "AC0013",
+        "status": "active",
+        "statement": "Every new benchmark run uses Claude Opus 5.5 and each existing trajectory retains its original model.",
+        "scenarios": [
+          "[AC0013.1] A new run requests claude-opus-5-5 on every participant turn.",
+          "[AC0013.2] A participant turn reporting a different model cannot complete successfully.",
+          "[AC0013.3] An interrupted legacy farewell trajectory resumes development with its original Opus 4.6 pin."
+        ]
+      }
+    ],
+    "planSnapshot": ".katatay/local/codex_scored-orders-15/plans/20261206T235612.864Z_HZQLLolHSarIMjINJuhwyz6ErUW5j1wLVxHFbf3n-KA.md",
+    "baseline": "e8c8ab43d507a72ec3ca0330887834ac2be8c866"
+  }
+}

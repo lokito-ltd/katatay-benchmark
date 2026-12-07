@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 7,
+  "prev": "09506e4989bd6366ddba0ef6a1eae33191e8caa5231061aad79b4cb110fb5a6c",
+  "ts": "2026-12-07T00:19:52.880Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 6,
+    "summary": "All 216 tests passed and all 113 touched executable lines ran. Mutation testing reached its 300-second limit before checking a mutant. For mutation evidence, run ktty mutate manually and use any surviving variants to target assertions on model continuity and matched comparisons.",
+    "analysisSnapshot": ".katatay/local/codex_scored-orders-15/checks-analysis/20261207T001952.878Z_hAbzscZ1qKgghtACawzXSZH0FEbPIVNLr7t1LsMIMOA.txt"
+  }
+}

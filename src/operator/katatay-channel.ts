@@ -5,7 +5,7 @@ import { captureDecision, eventsAt, matchApproval, type Approval } from './katat
 import { model, readTurn } from './session.ts';
 
 export interface Channel {
-  container: string; credential: string; files: string; evidence: string;
+  model?: string; container: string; credential: string; files: string; evidence: string;
   sessionId: string; planPath?: string; branch: string; baseline: string; approvals: Approval[];
 }
 
@@ -33,7 +33,7 @@ export async function sendKatatayTurn(channel: Channel, prompt: string, first: b
   const { sessionId, container } = channel;
   const args = ['exec', '-i', '--env', 'CLAUDE_CODE_OAUTH_TOKEN', container, 'claude', '-p', '--verbose',
     '--input-format', 'stream-json', '--output-format', 'stream-json', '--permission-prompts', 'host', '--permission-prompt-tool', 'stdio',
-    '--setting-sources', 'project', '--model', model, first ? '--session-id' : '--resume', sessionId,
+    '--setting-sources', 'project', '--model', channel.model ?? model, first ? '--session-id' : '--resume', sessionId,
     ...(first ? ['--permission-mode', 'plan'] : []),
     '--allowedTools', 'Bash,Edit,Write,Read,Glob,Grep,EnterPlanMode'];
   const child = spawn('docker', args, { env: { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: channel.credential }, stdio: 'pipe' });
@@ -115,7 +115,7 @@ export async function sendKatatayTurn(channel: Channel, prompt: string, first: b
     child.stdin.end();
     if (child.exitCode === null && child.signalCode === null) child.kill();
   }
-  const result = readTurn({ stdout: usageLines.join('\n'), stderr: '', code }, sessionId);
+  const result = readTurn({ stdout: usageLines.join('\n'), stderr: '', code }, sessionId, channel.model);
   if (!Object.keys(result.usage).length) {
     for (const usage of messages.values()) {
       for (const [key, count] of Object.entries(usage)) {

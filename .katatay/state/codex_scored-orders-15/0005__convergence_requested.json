@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "seq": 5,
+  "prev": "aaf1e35e932fa2bd0f31a53f8ce34647fc8369a992a25b939599b22e239c9547",
+  "ts": "2026-12-07T00:05:17.369Z",
+  "event": "convergence_requested",
+  "payload": {
+    "triage": 4,
+    "reply": "d9575107eac5f3d3ce2ade4e4170fbee25332a687791176d637b971cc0f775c3"
+  }
+}

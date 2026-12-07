@@ -45,7 +45,7 @@ test('A correct submission passes all five greeting and farewell scenarios. [AC0
   expect(turns).toHaveLength(2);
   for (const [index,turn] of turns.entries()) {
     expect(turn[turn.indexOf(index ? '--resume' : '--session-id') + 1]).toBe(result.session.id);
-    expect(turn[turn.indexOf('--model')+1]).toBe('claude-opus-4-6');
+    expect(turn[turn.indexOf('--model')+1]).toBe('claude-opus-5-5');
     expect(turn).not.toContain('local-fixture-token');
   }
   const dev = calls.find(c=>c.includes('--detach'))!;

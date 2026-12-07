@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "seq": 11,
+  "prev": "00fdcd8460e4947d80e400fe28c1e1e5a1275e5843953447dc1bf1d534d3500d",
+  "ts": "2026-12-07T01:10:33.692Z",
+  "event": "recorded",
+  "payload": {
+    "treeFingerprint": "8c21691a099bc5ab4757a6dbb5b5141f5575f863f83f5b9a6445d7f3acd0358c",
+    "changes": "80452b85e590237a31eca24554824e09e7818a9faa6ce2886c0fae481b6daa3a",
+    "files": [
+      "requirements/changes/20261207T010952.387Z__scored_orders_benchmark.md"
+    ]
+  }
+}

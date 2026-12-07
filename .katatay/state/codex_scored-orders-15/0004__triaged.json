@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "seq": 4,
+  "prev": "1d1cecd30f29e9d3d78238bd5702c5b70aa960e2c6c4085b67867c61da789545",
+  "ts": "2026-12-07T00:05:04.239Z",
+  "event": "triaged",
+  "payload": {
+    "treeFingerprint": "9ab277de3556db1842288ec3c0a7b1010631b2bfe0de29ac3b7b1e85c1e5ee6e",
+    "implementationFingerprint": "c5b71116a229e5b432d7ef0e6c24717a6c8f7e950651f290ac2da8db8d32f4d2",
+    "level": "MEDIUM",
+    "reasons": [
+      "Raised to MEDIUM by a surprise failure.",
+      "Raised to MEDIUM by an over-prediction: a test the plan said would fail passed."
+    ],
+    "evidence": [
+      {
+        "role": "raw",
+        "title": "JUnit: reports/junit/all.xml",
+        "snapshot": ".katatay/local/codex_scored-orders-15/junit/20261207T000504.064Z_4x4JlpSQ1hTO34W7MM18543dcHCioQl_hoIEE7EXmp8.xml"
+      },
+      {
+        "role": "analysis",
+        "title": "Triage analysis",
+        "snapshot": ".katatay/local/codex_scored-orders-15/triage/20261207T000504.237Z_PP40bmyQnu76pS3pOdwgZvrpNMoewUI4eDJIOlvu-rU.json"
+      }
+    ],
+    "testCount": 187,
+    "predicted": {
+      "failed": 31,
+      "total": 38
+    },
+    "surprise": {
+      "failed": 1,
+      "total": 151
+    },
+    "overPredicted": {
+      "count": 7,
+      "total": 38
+    },
+    "notRun": {
+      "predicted": 2,
+      "unpredicted": 0
+    },
+    "implemented": true
+  }
+}

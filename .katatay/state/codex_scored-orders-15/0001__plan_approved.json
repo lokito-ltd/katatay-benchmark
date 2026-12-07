@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "seq": 1,
+  "prev": null,
+  "ts": "2026-12-06T23:46:37.472Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "ef07ca30abf25c7daca7385613e4b3be0f959c10b80114cf2583b91c920b7a6c",
+    "testOnly": false,
+    "requirementChanges": [
+      {
+        "id": "AC0012",
+        "status": "active",
+        "statement": "An operator can run and compare the same fifteen ordered order-management changes under vanilla, prompt guardrails and Katatay.",
+        "scenarios": [
+          "[AC0012.1] All three workflows receive the same fifteen public releases from the same order-management seed.",
+          "[AC0012.2] A refactor release preserves every preceding behavioural scenario and version.",
+          "[AC0012.3] A submitted order written by the preceding revision retains its accepted terms across a policy cutover.",
+          "[AC0012.4] Accepting a declined payment after the adapter upgrade is reported as a regression of the existing decline scenario.",
+          "[AC0012.5] The final recovery scenario detects a duplicate provider capture after a forced process restart.",
+          "[AC0012.6] The operator can compare per-step outcomes and delivery costs from the three saved trajectories.",
+          "[AC0012.7] Trajectories with different frozen experiment inputs are refused as a matched comparison."
+        ]
+      },
+      {
+        "id": "AC0013",
+        "status": "active",
+        "statement": "Every new benchmark run uses Claude Opus 5.5 and each existing trajectory retains its original model.",
+        "scenarios": [
+          "[AC0013.1] A new run requests claude-opus-5-5 on every participant turn.",
+          "[AC0013.2] A participant turn reporting a different model cannot complete successfully.",
+          "[AC0013.3] An interrupted legacy farewell trajectory resumes development with its original Opus 4.6 pin."
+        ]
+      }
+    ],
+    "planSnapshot": ".katatay/local/codex_scored-orders-15/plans/20261206T234637.465Z_7wfKMKvyXH2spzhWE-Szvg-VnBC4ARTPJYO5HJILemw.md",
+    "baseline": "e8c8ab43d507a72ec3ca0330887834ac2be8c866"
+  },
+  "branch": "codex/scored-orders-15"
+}
