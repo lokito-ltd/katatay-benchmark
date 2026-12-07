@@ -2,12 +2,12 @@ import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node
 import { dirname, join } from 'node:path';
 import { checkout } from '../isolation/trajectory.ts';
 import { root, run } from '../process.ts';
-import { readReleases, validateSuite, type Suite } from './workload.ts';
+import { readReleases, validateSuite, type Suite, type OrdersRelease } from './workload.ts';
 import type { Observation } from './scenarios.ts';
 
 export { callProduct } from './product-call.ts';
 
-export async function score(remote: string, revision: string, seedOnly: boolean, frozen?: Suite): Promise<Observation[]> {
+export async function score(remote: string, revision: string, seedOnly: boolean, frozen?: Suite, orders?: OrdersRelease, previousSha?: string | null): Promise<Observation[]> {
   let suite = frozen;
   if (!suite) suite = (await readReleases(1))[0].suite;
   validateSuite(suite);
@@ -18,6 +18,13 @@ export async function score(remote: string, revision: string, seedOnly: boolean,
   try {
     const { files } = await checkout(remote, scratch, revision);
     const sources = { ...suite.files };
+    let previous = '';
+    if (orders) {
+      if (!previousSha) throw new Error('Orders evaluation requires the preceding SHA');
+      previous = (await checkout(remote, join(scratch, 'prior'), previousSha)).files;
+      sources['src/evaluation/orders-runtime/current.mjs'] = orders.provider;
+      sources['src/evaluation/orders-runtime/previous.mjs'] = orders.previousProvider;
+    }
     const registrations = ["import { register } from './src/evaluation/private-test.ts';"];
     for (const c of cases) {
       sources['tests/' + c.filename] = c.source;
@@ -35,6 +42,7 @@ export async function score(remote: string, revision: string, seedOnly: boolean,
       '--config', 'src/evaluation/private.config.mts'], evaluator, {
       PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR,
       DOCKER_HOST: process.env.DOCKER_HOST, DOCKER_CONTEXT: process.env.DOCKER_CONTEXT,
+      ...(orders && { ORDER_STEP: String(orders.step), ORDER_PREVIOUS: previous }),
       FAREWELL_FILES: files, FAREWELL_EVIDENCE: scratch,
     });
     const observations: Observation[] = [];

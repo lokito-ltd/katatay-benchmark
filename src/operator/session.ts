@@ -5,11 +5,12 @@ import { checked, run, workload, type Output } from '../process.ts';
 
 import { readReleases } from '../evaluation/workload.ts';
 
-export const model = 'claude-opus-4-6';
+export const legacyModel = 'claude-opus-4-6';
+export const model = 'claude-opus-5-5';
 export const claudeVersion = '2.1.316';
 export class ContainerStopError extends Error {}
 
-export function readTurn(output: Output, sessionId: string) {
+export function readTurn(output: Output, sessionId: string, expectedModel: string = model) {
   const models = new Set<string>();
   let final;
   for (const line of output.stdout.split('\n')) {
@@ -27,12 +28,14 @@ export function readTurn(output: Output, sessionId: string) {
   let status = 'completed';
   if (output.code !== 0 || final?.is_error || final?.subtype !== 'success') status = 'incomplete';
   else if (final.session_id !== sessionId) status = 'session_mismatch';
-  else if (models.size !== 1 || !models.has(model)) status = 'model_mismatch';
+  else if (models.size !== 1 || !models.has(expectedModel)) status = 'model_mismatch';
   const reportedCostUsd = typeof final?.total_cost_usd === 'number' ? final.total_cost_usd : null;
   return { status, sessionId: final?.session_id ?? null, models: [...models], usage, reportedCostUsd, exitCode: output.code as number | null };
 }
 
 export interface DeliveryOptions {
+  providerFile?: string;
+  model?: string;
   task: string;
   improvement: string;
   container?: string;
@@ -53,7 +56,7 @@ export async function conductSession(send: (id: string, resume: boolean, prompt:
     let turn;
     try {
       const output = await send(id, turns.length === 1, prompt);
-      turn = readTurn(output, id);
+      turn = readTurn(output, id, options?.model);
       if (options && output.code === 125) turn.status = 'infrastructure_error';
     } catch (error) {
       const status = options && !(error instanceof SyntaxError) ? 'infrastructure_error' : 'interrupted';
@@ -77,6 +80,7 @@ export async function develop(files: string, credential: string, image: string, 
   await docker(['run', '--detach', '--name', name, '--cap-drop=ALL', '--security-opt=no-new-privileges',
     '--user', user, '--env', 'HOME=/home/participant', '--tmpfs', '/home/participant:mode=1777',
     '--mount', `type=bind,source=${files},target=/product`, '--volume', '/product/node_modules',
+    ...(options?.providerFile ? ['--mount', 'type=bind,src=' + options.providerFile + ',dst=/opt/orders/provider.mjs,readonly'] : []),
     '--workdir', '/product', image, 'sleep', 'infinity']);
   const stop = () => { void docker(['kill', name]).catch(() => {}) };
   process.on('SIGINT', stop);
@@ -86,7 +90,7 @@ export async function develop(files: string, credential: string, image: string, 
     if (version !== claudeVersion + ' (Claude Code)') throw new Error('Claude Code version mismatch');
     return { version, ...await conductSession((id, resume, prompt) => run('docker', [
       'exec', '--env', 'CLAUDE_CODE_OAUTH_TOKEN', name, 'claude', '-p', '--verbose',
-      '--output-format', 'stream-json', '--model', model, resume ? '--resume' : '--session-id', id,
+      '--output-format', 'stream-json', '--model', options?.model ?? model, resume ? '--resume' : '--session-id', id,
       ...(engineeringInstructions === undefined ? [] : ['--append-system-prompt', engineeringInstructions]),
       '--allowedTools', 'Bash,Edit,Write,Read,Glob,Grep', '--', prompt,
     ], undefined, { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: credential }), options) };

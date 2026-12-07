@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "seq": 2,
+  "prev": "1ddab3ace710bedf127dcd13ee53145c6b82d5cedd94c88a15d03ab6e9fad927",
+  "ts": "2026-12-06T23:53:54.580Z",
+  "event": "replan_requested",
+  "payload": {
+    "approval": 1
+  }
+}

@@ -44,7 +44,7 @@ function conversation() {
   const session = args[args.indexOf(args.includes('--resume') ? '--resume' : '--session-id') + 1];
   let pending;
   const assistant = content => emit({ type: 'assistant', session_id: session,
-    message: { id: 'm', model: 'claude-opus-4-6', content, usage: { output_tokens: 7 } } });
+    message: { id: 'm', model: mode === 'wrong-model' ? 'other-model' : args[args.indexOf('--model') + 1], content, usage: { output_tokens: 7 } } });
   const complete = () => emit({ type: 'result', session_id: session, subtype: 'success', usage: { output_tokens: 11 } });
   function request(tool, plan) {
     pending = { tool, plan };
@@ -77,7 +77,11 @@ function conversation() {
       request('initial', initialPlan);
       return;
     }
-    if (read('phase') === 'implementing') {
+    if (read('phase') === 'implementing' && fs.existsSync(local('order-releases.json'))) {
+      const first = read('messages').trim().split('\n').map(s=>JSON.parse(s)).find(m=>m.session === session);
+      require('./orders-participant.cjs').submit(product(),first.prompt);
+      append('triaged'); put('phase','converging');
+    } else if (read('phase') === 'implementing') {
       const source = path.join(product(), 'src/greeting.ts');
       const before = fs.readFileSync(source, 'utf8');
       if (before.includes('export function farewell')) fs.writeFileSync(source, before.replace("name || 'world'", "name || 'friend'"));

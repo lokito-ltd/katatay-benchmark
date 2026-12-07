@@ -138,18 +138,23 @@ export async function replay(store: string, id: string) {
 export async function main(args: string[]) {
   const { values } = parseArgs({ args, options: {
     workflow: { type: 'string' }, workload: { type: 'string' }, replay: { type: 'string' },
-    steps: { type: 'string' }, resume: { type: 'string' },
+    compare: { type: 'string' }, steps: { type: 'string' }, resume: { type: 'string' },
   } });
+  if (values.compare && Object.keys(values).length === 1) {
+    const { compareTrajectories } = await import('./comparison.ts');
+    console.log(JSON.stringify(await compareTrajectories(await evidenceRoot(), values.compare.split(',')), null, 2));
+    return 0;
+  }
   if (values.replay && Object.keys(values).length === 1) {
     const replayed = await replay(await evidenceRoot(), values.replay);
     return replayed.status === 'scored' && !replayed.participant.infrastructureErrors.length ? 0 : 1;
   }
   if (values.resume && Object.keys(values).length === 1) return resumeSequence(await evidenceRoot(), values.resume);
-  if ((values.workflow !== 'vanilla' && values.workflow !== 'prompt-guardrails' && values.workflow !== 'katatay') || values.workload !== 'farewell' || values.replay !== undefined ||
+  if ((values.workflow !== 'vanilla' && values.workflow !== 'prompt-guardrails' && values.workflow !== 'katatay') || (values.workload !== 'farewell' && values.workload !== 'orders') || values.compare !== undefined || values.replay !== undefined ||
     values.resume !== undefined || (values.steps !== undefined && !/^[1-9]\d*$/.test(values.steps))) {
-    throw new Error('Use --workflow <vanilla|prompt-guardrails|katatay> --workload farewell [--steps N], --resume <trajectory-id>, or --replay <run-id>');
+    throw new Error('Use --workflow <vanilla|prompt-guardrails|katatay> --workload <farewell|orders> [--steps N], --resume <trajectory-id>, --replay <run-id>, or --compare <id1,id2,id3>');
   }
-  if (values.steps) return startSequence(await evidenceRoot(), values.workflow, Number(values.steps));
+  if (values.steps || values.workload === 'orders') return startSequence(await evidenceRoot(), values.workflow, values.steps ? Number(values.steps) : undefined, values.workload);
   const result = await launch(await evidenceRoot(), undefined, values.workflow);
   console.log(result.completion, result.snapshot, result.evaluation?.active, [...result.errors, ...result.participant.infrastructureErrors]);
   return result.errors.length || result.participant.infrastructureErrors.length ||

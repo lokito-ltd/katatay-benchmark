@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "paths": { "#benchmark": ["./src/evaluation/private-test.ts"], "#helpers/*": ["./workloads/farewell/helpers/*"] },
+    "paths": { "#benchmark": ["./src/evaluation/private-test.ts"], "#helpers/*": ["./workloads/farewell/helpers/*", "./workloads/orders/helpers/*.ts"] },
     "module": "NodeNext",
     "strict": true,
     "noEmit": true,
@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "tests", "tools", "vitest*.ts", "workloads/farewell/**/*.ts"]
+  "include": ["src", "tests", "tools", "vitest*.ts", "workloads/farewell/**/*.ts", "workloads/orders/**/*.ts"]
 }

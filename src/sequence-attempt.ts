@@ -1,14 +1,18 @@
-import { mkdir, readFile, rm, rmdir } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, rm, rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkout, stageSubmission, workspace } from './isolation/trajectory.ts';
-import { develop, type DeliveryOptions, type readTurn } from './operator/session.ts';
+import { develop, legacyModel, type DeliveryOptions, type readTurn } from './operator/session.ts';
 import { developKatatay, setupKatatay } from './operator/katatay.ts';
 import { buildKatatayImage } from './operator/katatay-image.ts';
-import { checked, run } from './process.ts';
+import { checked, run, type Workload } from './process.ts';
 import { buildDevelopmentImage, newReport, save, type Report, type Workflow } from './run-evidence.ts';
 import type { Release } from './evaluation/workload.ts';
 
 export interface Schedule {
+  workload?: Workload;
+  model?: string;
+  experimentDigest?: string;
+  experiment?: { seed: string; pins: Record<string, unknown>; sourceDigest: string; scoring: string };
   releases: Release[];
   improvement: string;
   engineeringInstructions: Report['engineeringInstructions'];
@@ -46,18 +50,20 @@ export async function readOptional<T>(path: string): Promise<T | null> {
   catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; }
 }
 
-async function loadAttempt(file: string, identity: Identity, remote: string, release: Release, credential?: string): Promise<Attempt> {
+async function loadAttempt(file: string, identity: Identity, remote: string, release: Release, schedule: Schedule, credential?: string): Promise<Attempt> {
   const existing = await readOptional<Attempt>(file);
   if (existing) {
     for (const key of Object.keys(identity) as (keyof Identity)[]) {
       if (existing[key] !== identity[key]) throw new Error('Attempt identity mismatch: ' + key);
     }
-    if (existing.remote !== remote || JSON.stringify(existing.release) !== JSON.stringify(release)) {
+    if (existing.pins.model !== (schedule.model ?? legacyModel) || existing.remote !== remote || JSON.stringify(existing.release) !== JSON.stringify(release)) {
       throw new Error('Attempt remote or scenario manifest mismatch');
     }
     return existing;
   }
   const report = await newReport(identity.runId, identity.runId, identity.trajectoryId, identity.workflow, remote, Boolean(credential));
+  report.workload = schedule.workload ?? 'farewell';
+  report.pins.model = schedule.model ?? legacyModel;
   const attempt: Attempt = { ...report, ...identity, release, stage: 'ready', ref: successRef(identity.runId),
     intended: null, startedAt: null, dispatches: [], terminationReason: null };
   await save(file, attempt);
@@ -73,12 +79,16 @@ async function stopInterruptedContainer(name: string) {
 
 async function developAttempt(a: Attempt, dir: string, credential: string, options: DeliveryOptions) {
   const tree = await checkout(a.remote, join(dir, 'checkout'), a.startingSha!);
-  a.developmentImage = await buildDevelopmentImage();
+  if (a.release.orders) {
+    options.providerFile = join(dir, 'provider.mjs');
+    await writeFile(options.providerFile, a.release.orders.provider);
+  }
+  a.developmentImage = await buildDevelopmentImage(a.workload as Workload);
   if (!a.katatay) {
     return develop(tree.files, credential, a.developmentImage, a.engineeringInstructions?.text, options);
   }
 
-  a.developmentImage = await buildKatatayImage(join(dir, 'image'));
+  a.developmentImage = await buildKatatayImage(join(dir, 'image'), a.workload as Workload);
   const target = join(dir, 'target.git');
   const main = await checked('git', ['--git-dir', a.remote, 'rev-parse', 'main']);
   if (a.step === 1 && main === a.startingSha) {
@@ -112,9 +122,9 @@ export async function deliver(store: string, identity: Identity, schedule: Sched
   const file = join(dir, 'attempt.json');
   const remote = join(store, 'trajectories', identity.trajectoryId + '.git');
   const release = schedule.releases[identity.step - 1];
-  const a = await loadAttempt(file, identity, remote, release, credential);
+  const a = await loadAttempt(file, identity, remote, release, schedule, credential);
   const tree = workspace(join(dir, 'checkout'));
-  const name = 'farewell-' + identity.runId;
+  const name = a.workload + '-' + identity.runId;
   const persist = () => save(file, a);
   const normal = await refSha(remote, successRef(a.runId));
   const diagnostic = await refSha(remote, diagnosticRef(a.runId));
@@ -148,7 +158,7 @@ export async function deliver(store: string, identity: Identity, schedule: Sched
       await persist();
     };
     try {
-      a.session = await developAttempt(a, dir, credential, { container: name, task: release.task, improvement: schedule.improvement, onTurn });
+      a.session = await developAttempt(a, dir, credential, { model: a.pins.model, container: name, task: release.task, improvement: schedule.improvement, onTurn });
       a.completion = a.session.status;
       if (a.completion !== 'completed') a.terminationReason = a.katatay?.failure ?? 'Participant returned ' + a.completion;
     } catch (error) {

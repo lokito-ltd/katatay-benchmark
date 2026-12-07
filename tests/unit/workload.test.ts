@@ -74,3 +74,28 @@ test('the digest covers the selected test bytes and nested TypeScript helper byt
   suite.files['helpers/shared/values.ts'] += '\n';
   expect(() => validateSuite(suite)).toThrow('digest mismatch');
 });
+
+test('freezes the declared adapters on both sides of a release without changing its private suite',async () => {
+  await mkdir(join(dir,'seed/runtime'),{recursive:true});
+  await mkdir(join(dir,'providers'));
+  await writeFile(join(dir,'seed/runtime/driver.mjs'),'// public driver');
+  await writeFile(join(dir,'providers','one.mjs'),'// adapter one');
+  await writeFile(join(dir,'providers','two.mjs'),'// adapter two');
+  const first = {id:'initial',prompt:'First public change',provider:'one.mjs'};
+  await writeFile(join(steps,'01_first/prompt.json'),JSON.stringify(first));
+  await mkdir(join(steps,'04_upgrade/tests'),{recursive:true});
+  await writeFile(join(steps,'04_upgrade/tests/stable_name.ts'),'const ignored = 3; export const seed = false;');
+  await writeFile(join(steps,'04_upgrade/prompt.json'),JSON.stringify({...first,id:'upgraded',provider:'two.mjs',review:'Review the adapter.'}));
+  const [a,b] = await readReleases(undefined,dir);
+  expect(a.orders).toEqual({step:1,provider:'// adapter one',previousProvider:'// adapter one'});
+  expect(b.orders).toEqual({step:4,provider:'// adapter two',previousProvider:'// adapter one'});
+  expect(a.review).toBeUndefined();
+  expect(b.review).toBe('Review the adapter.');
+  expect(b.suite.files['src/evaluation/orders-runtime/driver.mjs']).toBe('// public driver');
+  expect(b.suite.digest).toBe(a.suite.digest);
+});
+
+test.each([{review:''},{review:123},{provider:'../provider.mjs'},{provider:true}])('rejects invalid release metadata %j',async field => {
+  await writeFile(join(steps,'01_first/prompt.json'),JSON.stringify({id:'step',prompt:'Public task',...field}));
+  await expect(readReleases(1,dir)).rejects.toThrow(/Invalid (review|provider)/);
+});

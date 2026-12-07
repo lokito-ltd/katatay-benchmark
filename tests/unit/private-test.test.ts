@@ -46,3 +46,40 @@ it('records an invalid private module as unavailable', async () => {
   await expect(collect.mock.calls[0][1]()).rejects.toThrow('Private test must export a check');
   expect(await json(join(store, 'broken.json'))).toMatchObject({ status: 'unavailable' });
 });
+
+it('mounts both product revisions and sends only the public trace to the offline orders evaluator', async () => {
+  vi.stubEnv('ORDER_STEP','3');
+  vi.stubEnv('ORDER_PREVIOUS','/prior-product');
+  const host = await import('../../src/process.ts');
+  const transport = vi.spyOn(host,'run').mockResolvedValue({code:0,stdout:'{"value":[{"ok":true}]}',stderr:''});
+  const trace = [{previous:true,command:{type:'health'}}];
+  register('order',1,async()=>({default:check(async call=>{
+    expect(await call('orders',trace)).toEqual([{ok:true}]);
+  })}));
+  await collect.mock.calls[0][1]();
+  const [program,args] = transport.mock.calls[0];
+  expect(program).toBe('docker');
+  expect(args).toEqual(expect.arrayContaining(['--rm','--network=none','--read-only','--pids-limit=64','--cap-drop=ALL','--cap-add=KILL',
+    '--security-opt=no-new-privileges','type=bind,src=/submission,dst=/product,readonly','type=bind,src=/prior-product,dst=/previous,readonly',
+    'ORDER_STEP=3',host.nodeImage]));
+  expect(args.at(-1)).toBe(JSON.stringify(trace));
+  expect(args.filter(a=>a.startsWith('type=bind,'))).toHaveLength(3);
+  expect(args).toContainEqual(expect.stringMatching(/orders-runtime,dst=\/runtime,readonly$/));
+  expect(await json(join(store,'order.json'))).toMatchObject({status:'passed'});
+});
+
+it('records an order-controller crash as unavailable and a rejected predecessor setup as its own outcome', async () => {
+  vi.stubEnv('ORDER_STEP','3');
+  const transport = vi.spyOn(await import('../../src/evaluation/order-call.ts'),'orderCall');
+  transport.mockResolvedValueOnce({code:1,stdout:'',stderr:'controller exited'})
+    .mockResolvedValueOnce({code:0,stdout:'{"value":[{"error":"unsupported"}]}',stderr:''});
+  register('historic',1,async()=>({default:check(async call=>{
+    await call('orders',[]);
+    throw Object.assign(new Error('old driver rejected setup'),{name:'HistoricalSetupError'});
+  })}));
+  const execute = collect.mock.calls[0][1];
+  await expect(execute()).rejects.toThrow('controller exited');
+  expect(await json(join(store,'historic.json'))).toMatchObject({status:'unavailable'});
+  await expect(execute()).rejects.toThrow('old driver rejected setup');
+  expect(await json(join(store,'historic.json'))).toMatchObject({status:'predecessor_failed'});
+});

@@ -20,6 +20,11 @@ if (command === 'run' && args.includes('--detach')) {
 } else if (command === 'run') {
   if (mode === 'unavailable') { console.error('engine offline'); process.exit(125); }
   if (process.env.CLAUDE_CODE_OAUTH_TOKEN) throw new Error('Credential reached the evaluator');
+  if (args.includes('/runtime/scenario.mjs')) {
+    const engine = fs.readFileSync(path.join(dir,'real-evaluator-engine'),'utf8');
+    const child = spawnSync(engine,args,{stdio:'inherit'});
+    process.exit(child.status ?? 1);
+  }
   const mounts = args.filter(arg => arg.startsWith('type=bind,src=')).map(arg => arg.slice(14).split(',dst=')[0]);
   const caller = fs.readFileSync(mounts[1], 'utf8').replace('/product/src/greeting.ts', path.join(mounts[0], 'src/greeting.ts'));
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', caller, 'caller', ...args.slice(-2)], {stdio:'inherit'});
@@ -28,17 +33,26 @@ if (command === 'run' && args.includes('--detach')) {
   measurement.build(args[2]);
 } else if (command === 'build') {
   const context = args.at(-1);
-  assert.deepEqual(args.slice(0, -1), ['build', '-q', '-t', 'katatay-farewell:2.1.316']);
-  assert(fs.existsSync(path.join(context, 'Dockerfile')));
+  if (args.includes('katatay-orders:2.1.316')) {
+    assert.equal(args[4],'-f');
+    assert(fs.existsSync(args[5]));
+    assert(fs.existsSync(path.join(context,'seed/src/orders.ts')));
+  } else {
+    assert.deepEqual(args.slice(0,-1),['build','-q','-t','katatay-farewell:2.1.316']);
+    assert(fs.existsSync(path.join(context,'Dockerfile')));
+  }
 } else if (command === 'image') {
-  assert.deepEqual(args, ['image', 'inspect', '--format', '{{.Id}}', 'katatay-farewell:2.1.316']);
+  assert.deepEqual(args.slice(0,-1), ['image','inspect','--format','{{.Id}}']);
+  assert(['katatay-farewell:2.1.316','katatay-orders:2.1.316'].includes(args.at(-1)));
   console.log('sha256:fixture-image');
 } else if (args.includes('--version')) {
   console.log(mode === 'wrong-version' ? 'unrecognized version' : '2.1.316 (Claude Code)');
 } else if (command === 'exec') {
   if (process.env.CLAUDE_CODE_OAUTH_TOKEN !== 'local-fixture-token') throw new Error('Missing test credential');
   const id = args[args.indexOf(args.includes('--resume') ? '--resume' : '--session-id') + 1];
-  if (!args.includes('--resume')) {
+  if (!args.includes('--resume') && fs.existsSync(path.join(dir,'order-releases.json'))) {
+    require('./orders-participant.cjs').submit(fs.readFileSync(path.join(dir,'product'),'utf8'),args.at(-1));
+  } else if (!args.includes('--resume')) {
     const files = fs.readFileSync(path.join(dir, 'product'), 'utf8');
     const source = path.join(files, 'src/greeting.ts');
     const before = fs.readFileSync(source, 'utf8');
@@ -61,7 +75,8 @@ if (command === 'run' && args.includes('--detach')) {
   if (args.includes('--resume') && fs.existsSync(path.join(dir, 'changes'))) {
     fs.cpSync(path.join(dir, 'changes'), fs.readFileSync(path.join(dir, 'product'), 'utf8'), { recursive: true });
   }
-  const events = fs.readFileSync(path.join(dir, 'turn'), 'utf8').replaceAll('SESSION', id);
+  const events = fs.readFileSync(path.join(dir, 'turn'), 'utf8').replaceAll('SESSION', id)
+    .replace('claude-opus-5-5',mode === 'wrong-model' ? 'other-model' : args[args.indexOf('--model') + 1]);
   if (mode === 'incomplete') { console.log(events.replace('"is_error":false', '"is_error":true')); process.exit(1); }
   console.log(events);
 } else if (command === 'rm' && mode === 'stop-error') {

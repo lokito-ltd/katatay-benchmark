@@ -10,16 +10,16 @@ const gitEnv: NodeJS.ProcessEnv = {
 const git = (args: string[], cwd?: string, env = gitEnv) =>
   checked('git', ['-c', 'core.hooksPath=/dev/null', ...args], cwd, env);
 
-export async function initializeTrajectory(remote: string, scratch: string) {
+export async function initializeTrajectory(remote: string, scratch: string, dir = workload) {
   const seed = await mkdtemp(join(scratch, 'seed-'));
   try {
-    await cp(join(workload, 'seed'), seed, { recursive: true, filter: path => !path.endsWith('/node_modules') });
+    await cp(join(dir, 'seed'), seed, { recursive: true, filter: path => !path.endsWith('/node_modules') });
     await git(['init', '--quiet', '--initial-branch=main', '--object-format=sha1'], seed);
     await git(['add', '.'], seed);
     const date = '2000-01-01T00:00:00Z';
-    await git(['commit', '-qm', 'Greeting seed'], seed, { ...gitEnv, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
+    await git(['commit', '-qm', dir === workload || dir.endsWith('/farewell/') ? 'Greeting seed' : 'Orders seed'], seed, { ...gitEnv, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
     const sha = await git(['rev-parse', 'HEAD'], seed);
-    const expected = (await readFile(join(workload, 'seed.sha'), 'utf8')).trim();
+    const expected = (await readFile(join(dir, 'seed.sha'), 'utf8')).trim();
     if (sha !== expected) throw new Error(`Seed revision mismatch: ${sha}`);
     await git(['clone', '--bare', '--no-local', seed, remote]);
     return sha;

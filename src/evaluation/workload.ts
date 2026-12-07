@@ -14,11 +14,12 @@ export interface Suite {
   files: Record<string, string>;
   digest: string;
 }
-export interface Release { id: string; task: string; suite: Suite }
+export interface OrdersRelease { step: number; provider: string; previousProvider: string }
+export interface Release { review?: string; orders?: OrdersRelease; id: string; task: string; suite: Suite }
 
 const runtimeRoot = new URL('../../', import.meta.url);
 const runtimeFiles = ['src/process.ts', 'src/evaluation/product-call.ts', 'src/evaluation/private-test.ts',
-  'src/evaluation/caller.mjs', 'src/evaluation/private.config.mts'];
+  'src/evaluation/order-call.ts', 'src/evaluation/caller.mjs', 'src/evaluation/private.config.mts'];
 
 // Read declarations without executing test code in the credential-bearing scheduler.
 function metadata(source: string, filename: string) {
@@ -60,20 +61,21 @@ export function validateSuite(suite: Suite) {
   if (!suite || suite.digest !== digest(JSON.stringify([suite.cases, suite.files]))) throw new Error('Frozen suite digest mismatch');
 }
 
-export async function readReleases(count: number, dir = workload): Promise<Release[]> {
+export async function readReleases(count: number | undefined, dir = workload): Promise<Release[]> {
   const steps = join(dir, 'steps');
   const ordered = (await readdir(steps, { withFileTypes: true })).filter(entry => entry.isDirectory()).map(entry => {
     const match = /^(\d+)_[a-zA-Z0-9_-]+$/.exec(entry.name);
     if (!match || !Number.isSafeInteger(Number(match[1])) || Number(match[1]) < 1) throw new Error('Invalid step folder: ' + entry.name);
     return { name: entry.name, order: Number(match[1]) };
   }).sort((a, b) => a.order - b.order);
+  count ??= ordered.length;
   if (!Number.isSafeInteger(count) || count < 1 || count > ordered.length) throw new Error('Invalid step count: ' + count);
   if (new Set(ordered.map(step => step.order)).size !== ordered.length) throw new Error('Duplicate step order');
-  const files = await readHelpers(dir);
+  const sharedFiles = await readHelpers(dir);
   const releases: Release[] = [];
   for (const step of ordered.slice(0, count)) {
     const folder = join(steps, step.name);
-    const { id, prompt } = JSON.parse(await readFile(join(folder, 'prompt.json'), 'utf8'));
+    const { id, prompt, provider, review } = JSON.parse(await readFile(join(folder, 'prompt.json'), 'utf8'));
     if (typeof id !== 'string' || !id.trim() || releases.some(r => r.id === id) || typeof prompt !== 'string' || !prompt.trim()) {
       throw new Error('Invalid or duplicate release in ' + step.name);
     }
@@ -87,7 +89,17 @@ export async function readReleases(count: number, dir = workload): Promise<Relea
       cases.push({ id: caseId, filename, ...metadata(source, filename), source, digest: digest(source) });
     }
     if (!cases.length) throw new Error('Empty private suite in ' + step.name);
-    releases.push({ id, task: prompt, suite: { files, cases, digest: digest(JSON.stringify([cases, files])) } });
+    if (review !== undefined && (typeof review !== 'string' || !review.trim())) throw new Error('Invalid review in ' + folder);
+    const files = { ...sharedFiles };
+    let orders: OrdersRelease | undefined;
+    if (provider !== undefined) {
+      if (typeof provider !== 'string' || !/^[a-zA-Z0-9_-]+\.mjs$/.test(provider)) throw new Error('Invalid provider in ' + folder);
+      const current = await readFile(join(dir, 'providers', provider), 'utf8');
+      orders = { step: step.order, provider: current, previousProvider: releases.at(-1)?.orders?.provider ?? current };
+      files['src/evaluation/orders-runtime/scenario.mjs'] ??= await readFile(new URL('src/evaluation/order-scenario.mjs', runtimeRoot),'utf8');
+      files['src/evaluation/orders-runtime/driver.mjs'] ??= await readFile(join(dir,'seed/runtime/driver.mjs'),'utf8');
+    }
+    releases.push({ id, task: prompt, ...(review && {review}), ...(orders && {orders}), suite: { files, cases, digest: digest(JSON.stringify([cases, files])) } });
   }
   return releases;
 }

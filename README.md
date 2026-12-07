@@ -77,3 +77,33 @@ The manifest freezes both releases before development. The first adds farewell. 
 Run `npm run bench -- --resume <trajectory-id>` in the same store after an interruption. Resume checks the saved attempt against its Git ref. Once published, a revision can finish scoring without a Claude credential. Supply the credential when unpublished files need scanning or a later development session still needs to start. Only one process can advance a trajectory at a time. Use `--replay <run-id>` for a separate evaluation of one submission.
 
 Each attempt retains its own run ID, prompt dispatches, reported token usage, cost, time and termination reason. A dispatch with a null result has unknown usage. An interrupted development session is closed. A confirmed pre-publication infrastructure failure gets one fresh attempt from the same starting revision. A participant failure or native refusal is captured for scoring and progression. If the replacement also fails, its safely captured revision is the selected output. A step without a safe submission blocks the trajectory. Product startup failures are measured outcomes. Evaluator infrastructure errors can be rescored from the saved revision. Earlier evaluation evidence remains beside the latest scorecard.
+
+## Scored orders experiment
+
+Use the same checkout and Docker engine for all three trajectories. New farewell and orders sessions request `claude-opus-5-5`. Existing farewell trajectories resume on their original pin. The first comparison uses one independent trajectory per workflow, with 15 releases per trajectory. The farewell pilot is separate.
+
+Validate the scoring workload locally with `node workloads/orders/calibration/run.mjs`. It creates disposable reference revisions under the Docker-mounted evidence store, evaluates each release, then checks six deliberately faulty products. Calibration requires Docker and uses no Claude credential.
+
+Run the three paid trajectories from the checkout:
+
+```sh
+(
+  CLAUDE_CODE_OAUTH_TOKEN="$(security find-generic-password -s katatay-benchmark-claude -w)" || exit 1
+  export CLAUDE_CODE_OAUTH_TOKEN
+  npm run bench -- --workflow vanilla          --workload orders --steps 15
+  npm run bench -- --workflow prompt-guardrails --workload orders --steps 15
+  npm run bench -- --workflow katatay          --workload orders --steps 15
+)
+```
+
+Keep the three trajectory IDs printed at launch. Use `npm run bench -- --resume TRAJECTORY_ID` after interruption. The host publishes each changed product to the arm’s local bare Git remote and uses the selected submission as the next baseline. Each fresh Claude session sees the current public contract. Private scenarios run offline against the public order interface.
+
+Generate the local comparison with `npm run --silent bench -- --compare VANILLA_ID,GUARDRAILS_ID,KATATAY_ID`. The JSON includes each attempt, its measurements and its reported cost. A null cost means the full amount was unavailable. Missing submissions remain visible. The comparison accepts one of each workflow with matching frozen inputs and needs no subscription credential.
+
+For a refactor, open the source diff identified by the comparison and inspect the named call sites on both revisions. Record the review at the printed `reviewFile` path as JSON with the submitted `sha` and an `outcome` of `fulfilled`, `unfulfilled` or `pending`. Run the comparison again to include the review. A review can recognise that the preceding revision already consolidated the relevant logic.
+
+### Authoring order releases
+
+Each folder under `workloads/orders/steps` contains the cumulative public prompt and the complete private suite. In its prompt JSON, `provider` names the public adapter in the workload’s providers directory. The optional `review` field describes source changes for a reviewer. A behaviour-preserving refactor copies the preceding private suite and versions. Domain rules, thresholds and historical dates belong here. The catalogue describes the runner.
+
+The seed exports `execute(store, command, context)` and includes a JSON command driver. For example, use `node runtime/driver.mjs "$PWD" /tmp/my-order-store '{"type":"health"}'` in a seed checkout. The private evaluator supplies inputs and reads replies across isolated product processes. For historical scenarios it opens a store written by the preceding Git revision. A failed setup is recorded as `predecessor_failed`. Provider receipts, concurrency barriers and acknowledged capture interruptions let the evaluator observe outcomes across process boundaries.

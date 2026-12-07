@@ -1,0 +1,5 @@
+*
+!seed/
+seed/*
+!seed/package.json
+!seed/package-lock.json

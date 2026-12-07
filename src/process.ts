@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
 export const workload = fileURLToPath(new URL('../workloads/farewell/', import.meta.url));
+export type Workload = 'farewell' | 'orders';
+export const workloadDir = (name: Workload) => fileURLToPath(new URL('../workloads/' + name + '/', import.meta.url));
 export const nodeImage = 'node:26.12.0-bookworm@sha256:bfb78a64f53d36c691f27dceecc9d4e73b3526411e1cee6fdf8d981d06fb2eb7';
 
 export interface Output { code: number; stdout: string; stderr: string }

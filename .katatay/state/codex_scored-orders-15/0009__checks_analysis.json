@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 9,
+  "prev": "54cf485a8c3025112fa0634f9412a7c1b95a853203dde7d138f10bf721cbb360",
+  "ts": "2026-12-07T01:08:03.571Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 8,
+    "summary": "All 217 tests passed. The strengthened tests check nonzero delivery totals alongside unknown costs, the exact revision pair used for a refactor diff, and the legacy model pin across consecutive releases on both transports. For evidence that these assertions catch regressions, run `ktty mutate` on this tree. The previous mutation run checked zero variants.",
+    "analysisSnapshot": ".katatay/local/codex_scored-orders-15/checks-analysis/20261207T010803.568Z_A6NcanKh9-WTXIfraAvu9YghFUjJjZcBARxsWvNUyhE.txt"
+  }
+}

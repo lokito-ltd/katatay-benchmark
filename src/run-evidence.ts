@@ -5,7 +5,7 @@ import { develop, claudeVersion, model } from './operator/session.ts';
 import { score } from './evaluation/score.ts';
 import { measureParticipant, measurementPins, pendingMeasurements, type Measurements } from './evaluation/participant.ts';
 import { summarize, type Observation, type TestIdentity } from './evaluation/scenarios.ts';
-import { checked, nodeImage, root, workload } from './process.ts';
+import { checked, nodeImage, root, workload, workloadDir, type Workload } from './process.ts';
 import { katatayPin } from './operator/katatay-image.ts';
 import { katatayEvidence } from './operator/katatay.ts';
 
@@ -31,7 +31,7 @@ export async function provenance() {
   const sha = await checked('git', ['rev-parse', 'HEAD'], root);
   // Hash the shared runner and workload. The selected engineering instructions have their own digest.
   const list = await checked('git', ['ls-files', '-co', '--exclude-standard', '-z', '--',
-    'src', 'workloads/farewell', 'package.json', 'package-lock.json', `:(exclude)${instructionPath}`], root);
+    'src', 'workloads', 'package.json', 'package-lock.json', `:(exclude)${instructionPath}`], root);
   const hash = createHash('sha256');
   for (const file of list.split('\0').filter(Boolean).sort()) {
     let bytes: Buffer;
@@ -61,7 +61,10 @@ export async function evaluate(record: EvaluationRecord, file: string) {
   const sha = record.snapshot.sha!;
   if (!record.release) throw new Error('Run has no frozen release');
   const suite = record.release.suite;
-  record.evaluation = summarize(await score(record.remote, sha, false, suite), record.baseline, record.previousCases, suite.cases);
+  const observations = record.release.orders
+    ? await score(record.remote, sha, false, suite, record.release.orders, record.startingSha)
+    : await score(record.remote, sha, false, suite);
+  record.evaluation = summarize(observations, record.baseline, record.previousCases, suite.cases);
   await checkpoint();
   await measureParticipant(record.remote, record.startingSha, sha, file + '.evidence', record.participant, checkpoint);
   await checkpoint();
@@ -86,8 +89,10 @@ export async function newReport(runId: string, stepId: string, trajectoryId: str
 
 export type Report = Awaited<ReturnType<typeof newReport>>;
 
-export async function buildDevelopmentImage() {
-  const tag = 'katatay-farewell:' + claudeVersion;
-  await checked('docker', ['build', '-q', '-t', tag, workload]);
+export async function buildDevelopmentImage(name: Workload = 'farewell') {
+  const tag = 'katatay-' + name + ':' + claudeVersion;
+  const context = name === 'farewell' ? workload : workloadDir(name);
+  const dockerfile = name === 'farewell' ? [] : ['-f', join(workload,'Dockerfile')];
+  await checked('docker', ['build', '-q', '-t', tag, ...dockerfile, context]);
   return checked('docker', ['image', 'inspect', '--format', '{{.Id}}', tag]);
 }
