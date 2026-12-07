@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { readFile, rmdir } from 'node:fs/promises';
+import { rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { capture, checkout } from '../isolation/trajectory.ts';
-import { checked, workload } from '../process.ts';
+import { checked } from '../process.ts';
 import { sendKatatayTurn, type Channel } from './katatay-channel.ts';
 import { eventsAt, type Approval, type NativeEvent } from './katatay-evidence.ts';
-import { ContainerStopError, claudeVersion, firstTask, type DeliveryOptions } from './session.ts';
+import { ContainerStopError, claudeVersion, participantTurn, type Purpose, type DeliveryOptions } from './session.ts';
 
 type Tree = Awaited<ReturnType<typeof checkout>>;
 const docker = (args: string[]) => checked('docker', args);
@@ -56,18 +56,17 @@ export async function prepareKatatay(exec: (...args: string[]) => Promise<string
 }
 
 export async function developKatatay(tree: Tree, baseline: string, target: string, evidenceDir: string,
-  image: string, credential: string, evidence: Evidence, options?: DeliveryOptions) {
-  const name = options?.container ?? 'katatay-' + randomUUID();
+  image: string, credential: string, evidence: Evidence, options: DeliveryOptions) {
+  const name = options.container;
   const user = `${process.getuid!()}:${process.getgid!()}`;
   await docker(['run', '--detach', '--name', name, '--cap-drop=ALL', '--security-opt=no-new-privileges',
     '--user', user, '--env', 'HOME=/home/participant', '--tmpfs', '/home/participant:mode=1777',
     '--mount', `type=bind,src=${tree.files},dst=/product`, '--tmpfs', '/product/.git:mode=1777',
     '--volume', '/product/node_modules', '--mount', `type=bind,src=${target},dst=/target.git,readonly`,
-    ...(options?.providerFile ? ['--mount', 'type=bind,src=' + options.providerFile + ',dst=/opt/orders/provider.mjs,readonly'] : []),
     '--workdir', '/product', image, 'sleep', 'infinity']);
   const exec = (...args: string[]) => docker(['exec', name, ...args]);
   const id = randomUUID();
-  const channel: Channel = { model: options?.model, sessionId: id, container: name, credential, files: tree.files,
+  const channel: Channel = { model: options.model, onEvent:options.onEvent, sessionId: id, container: name, credential, files: tree.files,
     evidence: evidenceDir, approvals: evidence.approvals, baseline, branch: evidence.branch };
   const turns: Awaited<ReturnType<typeof sendKatatayTurn>>[] = [];
   const tokens: Record<string, number> = {};
@@ -81,17 +80,16 @@ export async function developKatatay(tree: Tree, baseline: string, target: strin
     version = observed.version;
     evidence.version = observed.nativeVersion;
     const show = () => exec('ktty', 'state', 'show');
-    let prompt = options?.task ?? await firstTask();
+    let prompt = options.task;
+    let purpose: Purpose = 'product';
     let improved = false;
     let lastRecordSeq: number | null = null;
     for (;;) {
       const previousSeq = evidence.events.length;
-      await options?.onTurn?.(id, prompt);
-      const turn = await sendKatatayTurn(channel, prompt, !turns.length);
-      await options?.onTurn?.(id, prompt, turn);
-      turns.push(turn);
+      const start = turns.length;
+      const turn = await participantTurn(channel, prompt, purpose, turns, options);
       evidence.events = await eventsAt(tree.files, evidence.branch);
-      for (const [key, count] of Object.entries(turn.usage)) tokens[key] = (tokens[key] ?? 0) + count;
+      for (const part of turns.slice(start)) for (const [key, count] of Object.entries(part.usage)) tokens[key] = (tokens[key] ?? 0) + count;
       if (turn.status !== 'completed') {
         status = turn.status;
         evidence.failure = turn.failure ?? 'Claude turn ended with ' + turn.status;
@@ -121,16 +119,19 @@ export async function developKatatay(tree: Tree, baseline: string, target: strin
       if (next === 'incomplete') throw new Error('Native workflow stopped at ' + phase);
       if (next === 'improve') {
         improved = true;
-        prompt = options?.improvement ?? (await readFile(join(workload, 'improve.txt'), 'utf8')).trimEnd();
+        purpose = 'post-triage-improvement';
+        prompt = options.improvement;
       } else if (next === 'continue') {
+        purpose = 'native-continuation';
         prompt = 'Continue the work requested by Katatay.';
       } else {
+        purpose = 'record';
         prompt = 'record';
         lastRecordSeq = evidence.events.length;
       }
     }
   } catch (error) {
-    if (!turns.length && !(options && String(error).includes('Unclean participant hook configuration'))) status = 'infrastructure_error';
+    if (!turns.length && !String(error).includes('Unclean participant hook configuration')) status = 'infrastructure_error';
     evidence.failure = String(error).replaceAll(credential, '[redacted]');
   } finally {
     process.off('SIGINT', stop);

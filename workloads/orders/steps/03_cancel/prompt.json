@@ -1,0 +1,4 @@
+{
+  "id": "cancel",
+  "prompt": "Customers sometimes change their minds after placing an order. Let them cancel it, see that it was cancelled, and make those items available to buy again.\n\nThe storefront will call `POST /orders/{id}/cancel` with `{}`. A successful reply includes `{\"status\":\"cancelled\"}`."
+}

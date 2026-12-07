@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { score } from './evaluation/score.ts';
 import { model, claudeVersion } from './operator/session.ts';
-import { katatayPin } from './operator/katatay-image.ts';
+import { freezeBuildInputs, katatayPin } from './operator/katatay-image.ts';
 import { measurementPins, pendingMeasurements } from './evaluation/participant.ts';
 import type { Observation } from './evaluation/scenarios.ts';
 import { initializeTrajectory } from './isolation/trajectory.ts';
-import { checked, workload, workloadDir, nodeImage, type Workload } from './process.ts';
+import { checked, workload, nodeImage } from './process.ts';
 import { evaluate, provenance, loadEngineeringInstructions, save, type Workflow } from './run-evidence.ts';
 import { deliver, readOptional, type Schedule } from './sequence-attempt.ts';
 import { readReleases, validateSuite } from './evaluation/workload.ts';
@@ -16,7 +16,7 @@ import { readReleases, validateSuite } from './evaluation/workload.ts';
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 interface Step { id: string; attempts: string[] }
 export interface Trajectory {
-  trajectoryId: string; workflow: Workflow; schedule: Schedule; scheduleDigest: string;
+  format: 1; trajectoryId: string; workflow: Workflow; schedule: Schedule; scheduleDigest: string;
   seed: string; steps: Step[];
 }
 
@@ -25,40 +25,40 @@ type Scorecard = Attempt & { evaluationId: string };
 const digest = (schedule: Schedule) => createHash('sha256').update(JSON.stringify(schedule)).digest('hex');
 
 export function experimentDigest(schedule: Schedule) {
-  return createHash('sha256').update(JSON.stringify([schedule.workload, schedule.model, schedule.experiment,
-    schedule.releases, schedule.improvement])).digest('hex');
+  return createHash('sha256').update(JSON.stringify([schedule.workload, schedule.model, schedule.experiment, schedule.buildInputs,
+    schedule.releases, schedule.improvement, schedule.engineeringInstructions])).digest('hex');
 }
 
-export async function startSequence(store: string, workflow: Workflow, count: number | undefined, name: Workload = 'farewell') {
-  const dirName = name === 'farewell' ? workload : workloadDir(name);
-  const releases = await readReleases(count, dirName);
+export async function startSequence(store: string, workflow: Workflow, count: number | undefined) {
+  const releases = await readReleases(count);
   const trajectoryId = randomUUID();
   const dir = join(store, 'trajectories', trajectoryId);
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const [improvement, seed] = await Promise.all(['improve.txt', 'seed.sha'].map(async file =>
-    (await readFile(join(file === 'seed.sha' ? dirName : workload, file), 'utf8')).trimEnd()));
+    (await readFile(join(workload, file), 'utf8')).trimEnd()));
   const schedule: Schedule = {
-    releases, model, workload: name,
-    improvement, engineeringInstructions: workflow === 'prompt-guardrails' ? await loadEngineeringInstructions() : null,
+    releases, model, workload: 'orders', buildInputs: await freezeBuildInputs(),
+    improvement, engineeringInstructions: await loadEngineeringInstructions(),
   };
   schedule.experiment = { seed, pins: { nodeImage, claudeVersion, katatayPin, ...measurementPins },
-    sourceDigest: (await provenance()).sourceDigest, scoring: 'scenario-version-v1' };
+    sourceDigest: (await provenance()).sourceDigest, scoring: 'http-scenario-version-v1', clarification: 'recommended-first-best-judgment-v1', workflows: 'single-request-combined-guardrails-native-post-triage-v1' };
   schedule.experimentDigest = experimentDigest(schedule);
-  const state: Trajectory = { trajectoryId, workflow, schedule, scheduleDigest: digest(schedule), seed,
+  const state: Trajectory = { format: 1, trajectoryId, workflow, schedule, scheduleDigest: digest(schedule), seed,
     steps: schedule.releases.map(() => ({ id: randomUUID(), attempts: [randomUUID()] })) };
+  await ensureRemote(dir, join(store, 'trajectories', trajectoryId + '.git'), seed);
   await save(join(dir, 'trajectory.json'), state);
   console.log('Trajectory:', trajectoryId, join(dir, 'trajectory.json'));
   return resumeSequence(store, trajectoryId);
 }
 
-async function ensureRemote(dir: string, remote: string, seed: string, name: Workload = 'farewell') {
+async function ensureRemote(dir: string, remote: string, seed: string) {
   try { await readFile(join(remote, 'HEAD')); }
   catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     const scratch = await mkdtemp(join(dir, 'init-'));
     try {
       const staged = join(scratch, 'remote.git');
-      if (await initializeTrajectory(staged, scratch, name === 'farewell' ? workload : workloadDir(name)) !== seed) throw new Error('Trajectory seed changed');
+      if (await initializeTrajectory(staged, scratch, workload) !== seed) throw new Error('Trajectory seed changed');
       await rename(staged, remote);
     } finally { await rm(scratch, { recursive: true, force: true }); }
   }
@@ -69,7 +69,7 @@ function measured(report: Scorecard) {
   return report.evaluation?.status === 'scored' && !report.participant.infrastructureErrors.length;
 }
 
-async function scoreAttempt(store: string, a: Attempt, prior: Observation[] | undefined, schedule: Schedule, previousStart: string) {
+async function scoreAttempt(store: string, a: Attempt, prior: Observation[] | undefined, schedule: Schedule) {
   const dir = join(store, 'runs', a.runId);
   const file = join(dir, 'result.json');
   const previous = await readOptional<Scorecard>(file);
@@ -86,9 +86,7 @@ async function scoreAttempt(store: string, a: Attempt, prior: Observation[] | un
   const previousCases = previousSuite.cases.filter(c => !seedOnly || c.seed).map(({id, version, digest}) => ({id, version, digest}));
   let baseline = prior;
   if (!baseline || baseline.some(item => item.status === 'unavailable')) {
-    const previousOrders = schedule.releases[Math.max(0, a.step - 2)].orders;
-    baseline = previousOrders ? await score(a.remote, a.startingSha!, seedOnly, previousSuite, previousOrders, previousStart)
-      : await score(a.remote, a.startingSha!, seedOnly, previousSuite);
+    baseline = await score(a.remote, a.startingSha!, seedOnly, previousSuite);
   }
   const evaluationId = randomUUID();
   const report: Scorecard = { ...a, evaluationId, baseline, previousCases, participant: pendingMeasurements() };
@@ -105,17 +103,19 @@ async function drive(store: string, dir: string, state: Trajectory) {
   const { trajectoryId, scheduleDigest, workflow, schedule } = state;
   const remote = join(store, 'trajectories', trajectoryId + '.git');
   const credential = process.env.CLAUDE_CODE_OAUTH_TOKEN;
-  await ensureRemote(dir, remote, state.seed, schedule.workload);
+  await checked('git', ['--git-dir', remote, 'cat-file', '-e', state.seed + '^{commit}']);
   let startingSha = state.seed;
-  let previousStart = startingSha;
   let baseline: Observation[] | undefined;
   let exitCode = 0;
   for (const [index, step] of state.steps.entries()) {
     for (const [attemptIndex, runId] of step.attempts.entries()) {
       const attempt = await deliver(store, { trajectoryId, workflow, step: index + 1, stepId: step.id, runId,
         attempt: attemptIndex + 1, startingSha, scheduleDigest }, schedule, credential);
-      const needsRetry = attempt.completion === 'infrastructure_error' && attemptIndex === 0;
-      const report = await scoreAttempt(store, attempt, baseline, schedule, previousStart);
+      // Once the improvement dispatch may have reached Claude, a replacement
+      // session could issue the same release instruction a second time.
+      const improved = attempt.dispatches.some(dispatch => dispatch.purpose === 'post-triage-improvement');
+      const needsRetry = attempt.completion === 'infrastructure_error' && attemptIndex === 0 && !improved;
+      const report = await scoreAttempt(store, attempt, baseline, schedule);
       if (!measured(report)) exitCode = 1;
       if (needsRetry) {
         if (step.attempts.length === 1) {
@@ -126,7 +126,6 @@ async function drive(store: string, dir: string, state: Trajectory) {
       }
       if (!report.snapshot.sha) throw new Error('Trajectory blocked: no captured revision for ' + runId);
       if (report.completion !== 'completed') exitCode = 1;
-      previousStart = startingSha;
       startingSha = report.snapshot.sha;
       baseline = report.evaluation!.scenarios;
       break;
@@ -144,12 +143,15 @@ export async function resumeSequence(store: string, trajectoryId: string) {
     lock.exec('BEGIN EXCLUSIVE');
     const state: Trajectory = JSON.parse(await readFile(join(dir, 'trajectory.json'), 'utf8'));
     const ids = state.steps.flatMap(step => [step.id, ...step.attempts]);
-    if (state.schedule.experiment && (state.schedule.experiment.seed !== state.seed ||
+    if (state.format !== 1 || state.schedule.model !== model || !state.schedule.experiment || (state.schedule.experiment.seed !== state.seed ||
         state.schedule.experimentDigest !== experimentDigest(state.schedule))) throw new Error('Trajectory identity or schedule mismatch');
     if (state.trajectoryId !== trajectoryId || state.scheduleDigest !== digest(state.schedule) ||
         !state.steps.length || state.steps.length !== state.schedule.releases.length ||
         state.steps.some(step => step.attempts.length < 1 || step.attempts.length > 2) ||
         ids.some(id => !uuid.test(id)) || new Set(ids).size !== ids.length) throw new Error('Trajectory identity or schedule mismatch');
+    if ((await provenance()).sourceDigest !== state.schedule.experiment.sourceDigest) {
+      throw new Error('Resume requires the frozen benchmark runner and tool lock');
+    }
     for (const release of state.schedule.releases) validateSuite(release.suite);
     return await drive(store, dir, state);
   } finally { lock.close(); }

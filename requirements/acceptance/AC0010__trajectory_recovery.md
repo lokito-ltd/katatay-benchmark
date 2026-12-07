@@ -2,7 +2,7 @@
 status: active
 ---
 
-The operator can recover a two-step trajectory after interruption while preserving attempt identity, delivery cost evidence and published results.
+The operator can recover an interrupted trajectory while preserving attempt identity, delivery cost evidence and published results.
 
 ## Scenarios
 

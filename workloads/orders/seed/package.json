@@ -3,6 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "test": "vitest run" },
-  "devDependencies": { "vitest": "5.0.3" }
+  "scripts": {
+    "test": "vitest run",
+    "start": "node start.mjs",
+    "coverage": "vitest run --coverage",
+    "mutate": "stryker run --testRunner vitest --mutate \"src/**/*.ts\""
+  },
+  "devDependencies": {
+    "@stryker-mutator/api": "10.0.0",
+    "@stryker-mutator/core": "10.0.0",
+    "@stryker-mutator/vitest-runner": "10.0.0",
+    "@types/node": "22.20.4",
+    "@vitest/coverage-v8": "5.0.3",
+    "typescript": "6.0.3",
+    "vitest": "5.0.3"
+  }
 }

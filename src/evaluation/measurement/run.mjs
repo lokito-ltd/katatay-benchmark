@@ -8,22 +8,22 @@ const product = '/tmp/product';
 const tools = '/opt/measurement/node_modules';
 cpSync('/submission', product, { recursive: true, verbatimSymlinks: true });
 process.chdir(product);
-symlinkSync(tools, 'node_modules', 'dir');
+if (!existsSync('node_modules')) symlinkSync('/opt/dependencies/node_modules', 'node_modules', 'dir');
 mkdirSync('/tmp/evidence');
 const report = name => {
   const file = '/tmp/evidence/' + name;
   return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 };
 
+const ranges = JSON.parse(readFileSync('/ranges.json', 'utf8'));
 const stage = process.argv[2];
 let args;
 if (stage === 'suite') {
   args = [tools + '/vitest/vitest.mjs', 'run', '--passWithNoTests', '--reporter=json',
     '--outputFile=/tmp/evidence/tests.json', '--coverage.enabled', '--coverage.provider=v8',
-    '--coverage.reportOnFailure', '--coverage.include=src/**/*.{ts,tsx,js,jsx,mts,cts,mjs,cjs}',
+    '--coverage.reportOnFailure', ...Array.from(new Set(ranges.map(r => '--coverage.include=' + escape(r.file)))),
     '--coverage.reporter=json', '--coverage.reportsDirectory=/tmp/evidence/coverage'];
 } else {
-  const ranges = JSON.parse(readFileSync('/ranges.json', 'utf8'));
   const mutate = ranges.map(({file, start, end}) => escape(file) + ':' + start + '-' + end);
   const config = '/tmp/evidence/stryker.json';
   // A fresh Vitest process per mutant also avoids reusing its collection state.

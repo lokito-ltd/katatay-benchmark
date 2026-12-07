@@ -2,7 +2,7 @@
 status: active
 ---
 
-The unsupervised Katatay operator can establish which exact plan the harness approved for a farewell attempt.
+The unsupervised Katatay operator can establish which exact participant plan the native harness approved for a release attempt.
 
 ## Scenarios
 

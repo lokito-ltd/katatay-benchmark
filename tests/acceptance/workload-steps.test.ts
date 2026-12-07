@@ -23,7 +23,7 @@ beforeAll(async () => {
   checkout = join(store, 'workload');
   await cp(host.workload, checkout, { recursive: true, filter: p => !['steps', 'node_modules'].includes(p.split('/').at(-1)!) });
   const helper = join(checkout, 'helpers', 'shared.ts');
-  await mkdir(join(checkout, 'helpers'));
+  await mkdir(join(checkout, 'helpers'), {recursive:true});
   await writeFile(helper, "export const expected = (id: string) => 'private-expected-' + id;");
   const folders = ['1_first', '2_add_three', '10_revise_two', '20_remove_three'];
   const submissions: Record<string, string> = {};
@@ -41,18 +41,18 @@ beforeAll(async () => {
         "import { expected } from '#helpers/shared';",
         revised ? 'export const version = 2;' : '',
         "export default check(async call => {",
-        (i >= 2 && id === 'ac1' ? '    ' : '  ') + "expect(await call('value', '" + id + "')).toBe(expected('" + key + "'));",
+        (i >= 2 && id === 'ac1' ? '    ' : '  ') + "expect((await call('GET', '/" + id + "')).body).toBe(expected('" + key + "'));",
         '});',
       ].join('\n');
       await writeFile(join(dir, 'tests', id + '.ts'), source);
     }
     if (i === 2) { values.ac1 = 'incorrect'; values.ac2 = 'private-expected-ac2'; }
-    submissions[prompts[i]] = 'export const value = key => (' + JSON.stringify(values) + ')[key];';
+    submissions[prompts[i]] = "import {createServer} from 'node:http'; export const createShop = () => createServer((req,res) => res.end(JSON.stringify((" + JSON.stringify(values) + ")[req.url.slice(1)])));";
   }
   await writeFile(join(bin, 'submissions.json'), JSON.stringify(submissions));
   vi.spyOn(host, 'workload', 'get').mockReturnValue(checkout);
   vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', undefined);
-  await expect(main(['--workflow', 'vanilla', '--workload', 'farewell', '--steps', '4'])).rejects.toThrow('Development needs');
+  await expect(main(['--workflow', 'vanilla', '--workload', 'orders', '--steps', '4'])).rejects.toThrow('Development needs');
   const state = await manifest(store);
   await writeFile(helper, "throw new Error('edited after launch');");
   await writeFile(join(checkout, 'steps', folders[1], 'prompt.json'), JSON.stringify({ id: 'edited', prompt: 'Edited after launch' }));
@@ -123,7 +123,7 @@ test('The participant receives its released public prompt while the private step
   const calls: string[][] = await logEntries(join(bin, 'calls'));
   const visible: string[][] = await logEntries(join(bin, 'visible'));
   expect(visible).toHaveLength(4);
-  const containers = calls.filter(args => args.includes('--detach'));
+  const containers = calls.filter(args => args.some(a=>a.endsWith(',target=/product')));
   for (const [i, args] of containers.entries()) {
     expect(args.filter(arg => arg.startsWith('type=bind'))).toEqual(['type=bind,source=' + starts[i].files + ',target=/product']);
     expect(visible[i].join('\n')).not.toMatch(/prompt\.json|shared\.ts|ac[1-4]\.ts/);

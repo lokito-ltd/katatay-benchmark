@@ -24,13 +24,15 @@ test.each([
   expect(addedRanges('src/app.ts', header)).toEqual([{ file: 'src/app.ts', start, end }]);
 });
 
-test('only JavaScript and TypeScript product files below src are eligible', () => {
+test('product code is eligible across module layouts while test and declaration files are excluded', () => {
   expect(productSource('src/price.spec.format.ts')).toBe(true);
   expect(productSource('src/price.spec.ts')).toBe(false);
   for (const suffix of ['ts', 'tsx', 'js', 'jsx', 'mts', 'cts', 'mjs', 'cjs']) {
     expect(productSource('src/features/testimony.' + suffix)).toBe(true);
   }
-  for (const path of ['root.ts', 'srcx/a.ts', 'src/tests/file.ts', 'src/test/file.ts',
+  expect(productSource('root.ts')).toBe(true);
+  expect(productSource('lib/a.mjs')).toBe(true);
+  for (const path of ['src/tests/file.ts', 'src/test/file.ts',
     'src/lib/__tests__/a.js', 'src/main.spec.tsx', 'src/part.test.js', 'src/api.d.mts', 'src/rules.json']) {
     expect(productSource(path), path).toBe(false);
   }

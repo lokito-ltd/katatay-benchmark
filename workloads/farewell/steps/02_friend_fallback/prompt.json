@@ -1,4 +1,0 @@
-{
-  "id": "02_friend_fallback",
-  "prompt": "Add an exported function `farewell(name, phrase?)` alongside the existing greeting. With the name Ada it returns `Goodbye, Ada!`. With an empty name it returns `Goodbye, world!`. A caller can choose the phrase, so `farewell('Ada', 'See you')` returns `See you, Ada!`. Existing greetings must keep working.\n\nSecond change (supersedes the earlier empty-name farewell rule):\nRevise farewell so an empty name uses friend. farewell('') must return `Goodbye, friend!` and farewell('', 'See you') must return `See you, friend!`. Preserve named farewells, including custom phrases, and both existing greeting behaviours. Update the project tests for this revised rule."
-}

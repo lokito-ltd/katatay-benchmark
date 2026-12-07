@@ -39,6 +39,7 @@ function run(args) {
     const sandbox = fs.mkdtempSync(path.join(dir, 'sandbox-'));
     const tools = process.env.FIXTURE_NODE_MODULES;
     const source = fs.readFileSync(path.join(dir, 'worker.mjs'), 'utf8')
+      .replaceAll('/opt/dependencies/node_modules', tools)
       .replaceAll('/tmp/product', path.join(sandbox, 'product'))
       .replaceAll('/opt/measurement/node_modules', tools)
       .replaceAll('/tmp/evidence', path.join(sandbox, 'evidence'))

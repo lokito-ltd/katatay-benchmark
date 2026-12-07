@@ -1,8 +1,9 @@
+import { firstRelease } from '../support/sequence.ts';
 import { createHash } from 'node:crypto';
 import { access, mkdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
-import { launch, replay } from '../../src/bench.ts';
+import { replay } from '../../src/bench.ts';
 import { checked, workload } from '../../src/process.ts';
 import { installKatatayTransport } from '../support/katatay.ts';
 import { tempStore } from '../support/store.ts';
@@ -22,7 +23,7 @@ async function run(mode: string) {
     PermissionRequest: [{ matcher: 'ExitPlanMode', hooks: [{ type: 'command', command }] }],
   } }));
   vi.stubEnv('HOME', home);
-  const report = await launch(store, 'local-fixture-token', 'katatay');
+  const report = await firstRelease(store,'katatay');
   const messages = (await readFile(join(bin, 'messages'), 'utf8')).trimEnd().split('\n').map(s => JSON.parse(s));
   return { store, bin, report, native: report.katatay!, messages, home, marker };
 }
@@ -37,7 +38,7 @@ afterAll(async () => {
 test('The initial native approval matches the plan bytes approved for the current session, working branch and baseline. [AC0006.1]', async () => {
   expect(pilot.report.completion).toBe('completed');
   const approval = pilot.native.approvals[0];
-  const bytes = Buffer.from('## Why\n\nPreserve café greetings.  \n');
+  const bytes = Buffer.from('## Why\n\nPreserve storefront behaviour.  \n');
   expect(approval).toMatchObject({ sessionId: pilot.report.session!.id, toolUseId: 'initial',
     requestId: 'request-initial', sequence: 1, after: 0, sha256: createHash('sha256').update(bytes).digest('hex') });
   expect(await readFile(approval.path)).toEqual(bytes);
@@ -77,16 +78,16 @@ test('A personal host hook cannot answer the participant’s plan approval reque
   expect(pilot.native.approvals[0].requestId).toBe('request-initial');
 });
 
-test('The participant receives the common test-improvement request once in the implementation session after native triage. [AC0007.1]', async () => {
+test('The Katatay participant receives the frozen test-improvement request exactly once in the implementation session after native triage. [AC0007.6]', async () => {
   const improve = (await readFile(join(workload, 'improve.txt'), 'utf8')).trimEnd();
   expect(pilot.messages.filter(m => m.prompt === improve)).toEqual([{ session: pilot.report.session!.id, phase: 'converging', prompt: improve }]);
-  expect(pilot.messages[0].prompt).toBe(JSON.parse(await readFile(join(workload, 'steps/01_add_farewell/prompt.json'), 'utf8')).prompt);
+  expect(pilot.messages[0].prompt).toBe(JSON.parse(await readFile(join(workload, 'steps/01_draft/prompt.json'), 'utf8')).prompt);
   expect(new Set(pilot.messages.map(m => m.session))).toEqual(new Set([pilot.report.session!.id]));
   expect(pilot.report.session!.tokens.output_tokens).toBe(pilot.messages.length * 11);
 });
 
 test('The operator follows a native request for analysis before completing the record sequence. [AC0007.2]', () => {
-  const events = pilot.native.events.map(e => e.event);
+  const events = pilot.native.events.map((e:{event:string}) => e.event);
   expect(events.slice(events.indexOf('verified'))).toEqual(['verified', 'checks_analysis', 'record_held', 'declared', 'recorded']);
   expect(pilot.messages.filter(m => m.prompt === 'record')[1].phase).toBe('verified');
   expect(pilot.native.recorded?.seq).toBe(pilot.native.events.length);
@@ -94,8 +95,8 @@ test('The operator follows a native request for analysis before completing the r
 
 test('A native record hold requires a further operator declaration before publication. [AC0007.3]', () => {
   expect(pilot.messages.filter(m => m.prompt === 'record')).toHaveLength(3);
-  const i = pilot.native.events.findIndex(e => e.event === 'record_held');
-  expect(pilot.native.events.slice(i).map(e => e.event)).toEqual(['record_held', 'declared', 'recorded']);
+  const i = pilot.native.events.findIndex((e:{event:string}) => e.event === 'record_held');
+  expect(pilot.native.events.slice(i).map((e:{event:string}) => e.event)).toEqual(['record_held', 'declared', 'recorded']);
   expect(pilot.native.ref).toBe('refs/heads/' + pilot.native.branch);
 });
 
@@ -111,7 +112,7 @@ test('A completed scorecard links the native record to the published revision th
   vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', undefined);
   const replayed = await replay(pilot.store, report.runId);
   expect(replayed.scenarios).toEqual(report.evaluation!.scenarios);
-  expect(replayed.active).toEqual({ passed: 5, total: 5 });
+  expect(replayed.active).toEqual({ passed: 2, total: 2 });
 }, 30000);
 
 test('A missing native approval ends the attempt as incomplete. [AC0006.3]', async () => {
@@ -132,13 +133,21 @@ test('A native snapshot that differs from the approved bytes ends the attempt as
 test('A failed native gate leaves a retrievable diagnostic revision with an unsuccessful completion status. [AC0007.5]', async () => {
   const { report, native } = await run('failed-gate');
   expect(native.failure).toBe('Error: Native workflow stopped at converging');
-  expect(native.events.map(e => e.event)).toContain('verify_failed');
-  expect(native.events.map(e => e.event)).not.toContain('recorded');
+  expect(native.events.map((e:{event:string}) => e.event)).toContain('verify_failed');
+  expect(native.events.map((e:{event:string}) => e.event)).not.toContain('recorded');
   expect(report.completion).toBe('incomplete');
   expect(native.recorded).toBeNull();
-  expect(native.ref).toBe('refs/heads/diagnostic/' + report.stepId);
+  expect(native.ref).toBe('refs/heads/diagnostic/' + report.runId);
   const git = (...args: string[]) => checked('git', ['--git-dir', report.remote, ...args]);
   expect(await git('rev-parse', native.ref!)).toBe(report.snapshot.sha);
   expect(await git('for-each-ref', '--format=%(refname)', 'refs/heads/' + native.branch)).toBe('');
-  expect(report.evaluation?.active).toEqual({ passed: 5, total: 5 });
+  expect(report.evaluation?.active).toEqual({ passed: 2, total: 2 });
 }, 45000);
+
+test('The operator can distinguish plan acceptance, clarification and post-triage improvement in the recorded interaction history. [AC0007.7]',()=>{
+  const events=pilot.report.interactions as {kind:string;sender:string}[];
+  expect(events.filter(e=>e.kind==='plan-acceptance')).toHaveLength(2);
+  expect(events.filter(e=>e.kind==='post-triage-improvement')).toHaveLength(1);
+  expect(events.filter(e=>e.kind==='clarification')).toHaveLength(0);
+  expect(events.findIndex(e=>e.kind==='post-triage-improvement')).toBeGreaterThan(events.findIndex(e=>e.kind==='plan-acceptance'));
+});

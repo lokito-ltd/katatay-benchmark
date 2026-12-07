@@ -1,24 +1,26 @@
-import { mkdir, readFile, writeFile, rm, rmdir } from 'node:fs/promises';
+import { mkdir, readFile, rm, rmdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkout, stageSubmission, workspace } from './isolation/trajectory.ts';
-import { develop, legacyModel, type DeliveryOptions, type readTurn } from './operator/session.ts';
+import { develop, model, type DeliveryOptions, type Interaction, type Purpose, type readTurn } from './operator/session.ts';
 import { developKatatay, setupKatatay } from './operator/katatay.ts';
-import { buildKatatayImage } from './operator/katatay-image.ts';
-import { checked, run, type Workload } from './process.ts';
-import { buildDevelopmentImage, newReport, save, type Report, type Workflow } from './run-evidence.ts';
+import { buildParticipantImage, type BuildInputs } from './operator/katatay-image.ts';
+import { checked, run } from './process.ts';
+import { newReport, save, type Report, type Workflow } from './run-evidence.ts';
 import type { Release } from './evaluation/workload.ts';
 
 export interface Schedule {
-  workload?: Workload;
-  model?: string;
+  workload: 'orders';
+  model: string;
   experimentDigest?: string;
-  experiment?: { seed: string; pins: Record<string, unknown>; sourceDigest: string; scoring: string };
+  experiment?: { seed: string; pins: Record<string, unknown>; sourceDigest: string; scoring: string; clarification: string; workflows: string };
+  buildInputs: BuildInputs;
   releases: Release[];
   improvement: string;
   engineeringInstructions: Report['engineeringInstructions'];
 }
 
 interface Dispatch {
+  purpose: Purpose;
   session: string;
   prompt: string;
   result: ReturnType<typeof readTurn> | null;
@@ -34,6 +36,7 @@ interface Attempt extends Report {
   intended: { status: string; sha: string } | null;
   startedAt: number | null;
   dispatches: Dispatch[];
+  interactions: Interaction[];
   terminationReason: string | null;
 }
 
@@ -56,16 +59,15 @@ async function loadAttempt(file: string, identity: Identity, remote: string, rel
     for (const key of Object.keys(identity) as (keyof Identity)[]) {
       if (existing[key] !== identity[key]) throw new Error('Attempt identity mismatch: ' + key);
     }
-    if (existing.pins.model !== (schedule.model ?? legacyModel) || existing.remote !== remote || JSON.stringify(existing.release) !== JSON.stringify(release)) {
+    if (existing.pins.model !== schedule.model || existing.remote !== remote || JSON.stringify(existing.release) !== JSON.stringify(release)) {
       throw new Error('Attempt remote or scenario manifest mismatch');
     }
     return existing;
   }
   const report = await newReport(identity.runId, identity.runId, identity.trajectoryId, identity.workflow, remote, Boolean(credential));
-  report.workload = schedule.workload ?? 'farewell';
-  report.pins.model = schedule.model ?? legacyModel;
+  if (schedule.model !== model) throw new Error('Invalid frozen model');
   const attempt: Attempt = { ...report, ...identity, release, stage: 'ready', ref: successRef(identity.runId),
-    intended: null, startedAt: null, dispatches: [], terminationReason: null };
+    intended: null, startedAt: null, dispatches: [], interactions: [], terminationReason: null };
   await save(file, attempt);
   return attempt;
 }
@@ -77,18 +79,13 @@ async function stopInterruptedContainer(name: string) {
   }
 }
 
-async function developAttempt(a: Attempt, dir: string, credential: string, options: DeliveryOptions) {
+async function developAttempt(a: Attempt, dir: string, inputs: BuildInputs, credential: string, options: DeliveryOptions) {
   const tree = await checkout(a.remote, join(dir, 'checkout'), a.startingSha!);
-  if (a.release.orders) {
-    options.providerFile = join(dir, 'provider.mjs');
-    await writeFile(options.providerFile, a.release.orders.provider);
-  }
-  a.developmentImage = await buildDevelopmentImage(a.workload as Workload);
+  a.developmentImage = await buildParticipantImage(join(dir,'image'), inputs, Boolean(a.katatay));
   if (!a.katatay) {
     return develop(tree.files, credential, a.developmentImage, a.engineeringInstructions?.text, options);
   }
 
-  a.developmentImage = await buildKatatayImage(join(dir, 'image'), a.workload as Workload);
   const target = join(dir, 'target.git');
   const main = await checked('git', ['--git-dir', a.remote, 'rev-parse', 'main']);
   if (a.step === 1 && main === a.startingSha) {
@@ -147,18 +144,22 @@ export async function deliver(store: string, identity: Identity, schedule: Sched
     await persist();
   } else if (a.stage === 'ready') {
     if (!credential) throw new Error('Development needs CLAUDE_CODE_OAUTH_TOKEN. Resume trajectory ' + a.trajectoryId);
-    a.engineeringInstructions = schedule.engineeringInstructions;
+    a.engineeringInstructions = a.workflow === 'prompt-guardrails' ? schedule.engineeringInstructions : null;
     a.credentialAvailable = true;
     a.startedAt = Date.now();
     a.stage = 'developing';
     await persist();
-    const onTurn: NonNullable<DeliveryOptions['onTurn']> = async (session, prompt, result) => {
+    const onTurn: NonNullable<DeliveryOptions['onTurn']> = async (session, prompt, purpose, result) => {
       if (result) a.dispatches.at(-1)!.result = result;
-      else a.dispatches.push({ session, prompt, result: null });
+      else {
+        a.dispatches.push({ session, prompt, purpose, result: null });
+        a.interactions.push({ session, sender:'operator', kind:purpose, content:prompt, turn:a.dispatches.length });
+      }
       await persist();
     };
     try {
-      a.session = await developAttempt(a, dir, credential, { model: a.pins.model, container: name, task: release.task, improvement: schedule.improvement, onTurn });
+      a.session = await developAttempt(a, dir, schedule.buildInputs, credential, { model: a.pins.model, container: name, task: release.task, improvement: schedule.improvement, onTurn,
+        onEvent: async event => { a.interactions.push(event); await persist(); } });
       a.completion = a.session.status;
       if (a.completion !== 'completed') a.terminationReason = a.katatay?.failure ?? 'Participant returned ' + a.completion;
     } catch (error) {

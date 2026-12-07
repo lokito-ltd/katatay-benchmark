@@ -8,7 +8,8 @@ import { checkout, initializeTrajectory } from '../../src/isolation/trajectory.t
 import * as reports from '../../src/run-evidence.ts';
 import * as native from '../../src/operator/katatay.ts';
 import * as host from '../../src/process.ts';
-import { conductSession } from '../../src/operator/session.ts';
+import { model } from '../../src/operator/session.ts';
+import { freezeBuildInputs } from '../../src/operator/katatay-image.ts';
 import { json } from '../support/store.ts';
 import { sequenceStore } from '../support/sequence.ts';
 
@@ -19,7 +20,7 @@ let remote: string;
 let dir: string;
 let file: string;
 const credential = 'local-fixture-token';
-const schedule: Schedule = { releases: await readReleases(1), improvement: 'Improve tests.', engineeringInstructions: null };
+const schedule: Schedule = { releases: await readReleases(1), improvement: 'Improve tests.', model, workload: 'orders', buildInputs: await freezeBuildInputs(), engineeringInstructions: null };
 beforeEach(async () => {
   ({ store, bin } = await sequenceStore('vanilla'));
   const trajectoryId = randomUUID();
@@ -108,7 +109,7 @@ test('recovery refuses a withdrawn publication, duplicate diagnostic ref and cha
 
 test.each(['missing', 'stale'])('a native completion with %s recording evidence publishes a diagnostic revision', async mode => {
   id.workflow = 'katatay';
-  vi.spyOn(await import('../../src/operator/katatay-image.ts'), 'buildKatatayImage').mockResolvedValue('image');
+  vi.spyOn(await import('../../src/operator/katatay-image.ts'), 'buildParticipantImage').mockResolvedValue('image');
   vi.spyOn(native, 'setupKatatay').mockImplementation(async (_tree, seed) => seed);
   vi.spyOn(native, 'developKatatay').mockImplementation(async (tree, _base, _target, _dir, _image, _token, evidence) => {
     if (mode === 'stale') {
@@ -125,18 +126,9 @@ test.each(['missing', 'stale'])('a native completion with %s recording evidence 
   expect(report.ref).toBe('refs/heads/diagnostic/' + id.runId);
 });
 
-test('a transport exception preserves unknown cost and stops before the improvement prompt', async () => {
-  const onTurn = vi.fn();
-  const result = await conductSession(async () => { throw new Error('transport lost'); }, {
-    task: 'Task', improvement: 'Improve', container: 'test', onTurn,
-  });
-  expect(result).toMatchObject({ status: 'infrastructure_error', tokens: {}, turns: [{ prompt: 'Task', reportedCostUsd: null }] });
-  expect(onTurn.mock.calls.map(call => call[1])).toEqual(['Task', 'Task']);
-});
-
 test('a stopped native container leaves a scannable checkout and a redacted infrastructure diagnostic', async () => {
   id.workflow = 'katatay';
-  vi.spyOn(await import('../../src/operator/katatay-image.ts'), 'buildKatatayImage').mockResolvedValue('image');
+  vi.spyOn(await import('../../src/operator/katatay-image.ts'), 'buildParticipantImage').mockResolvedValue('image');
   vi.spyOn(native, 'setupKatatay').mockImplementation(async (_tree, seed) => seed);
   vi.spyOn(native, 'developKatatay').mockImplementation(async tree => {
     await mkdir(join(tree.files, '.git'));

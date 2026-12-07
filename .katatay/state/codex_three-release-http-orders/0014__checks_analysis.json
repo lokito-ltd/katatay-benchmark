@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 14,
+  "prev": "f0a2b5d2fc0eafe780e62528c0465473b2ff25d9f1b1d53c84495f1172f9fef9",
+  "ts": "2026-12-07T16:41:50.055Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 13,
+    "summary": "All 202 tests passed and covered all 248 touched lines. The five-minute mutation run was inconclusive. Prioritize fast tests for numeric, lettered and overlapping clarification choices, then test replay refusal after a runner digest change. A longer mutation run can establish which variants these assertions catch.",
+    "analysisSnapshot": ".katatay/local/codex_three-release-http-orders/checks-analysis/20261207T164150.052Z_RtEVFpqYgRvk3v_LLlMd_M4fAoe3W28pG6L0WcBt4XQ.txt"
+  }
+}

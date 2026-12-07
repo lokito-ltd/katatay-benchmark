@@ -1,5 +1,5 @@
 ---
-status: active
+status: withdrawn
 ---
 
 Each farewell scorecard evaluates the scenario versions applicable to its step and identifies regressions against the preceding step.
