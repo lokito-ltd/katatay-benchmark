@@ -6,7 +6,7 @@ import { root } from '../../src/process.ts';
 import { installDockerFixture, tempStore, trajectory } from '../support/store.ts';
 
 vi.mock('../../src/evaluation/score.ts', () => ({
-  score: vi.fn(async () => [{ id: 'greeting.named', version: 1, status: 'passed' }]),
+  score: vi.fn(async () => [{ id: 'example.retrieve', version: 1, status: 'passed' }]),
 }));
 
 let store: string;
@@ -18,7 +18,7 @@ beforeEach(async () => {
   previousArgs = process.argv;
   previousCode = process.exitCode;
   process.exitCode = undefined;
-  vi.stubEnv('FAREWELL_STORE', store);
+  vi.stubEnv('BENCHMARK_STORE', join(store,'..'));
   vi.resetModules();
 });
 afterEach(async () => {
@@ -44,7 +44,7 @@ test('the entry point sets exit zero after the replay report is available', asyn
   const { remote, sha } = await trajectory(store);
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, 'result.json'), JSON.stringify({
-    runId: id, remote, startingSha: sha, release: (await readReleases(1))[0], previousCases: [], snapshot: { sha }, baseline: [],
+    format:1, benchmark:await (await import('../../src/run-evidence.ts')).provenance(), runId: id, remote, startingSha: sha, release: (await readReleases(1))[0], previousCases: [], snapshot: { sha }, baseline: [],
   }));
   await startCli('--replay', id);
   expect(process.exitCode).toBe(0);
@@ -55,15 +55,15 @@ test('the entry point reports a rejected invocation through stderr and exit stat
   const diagnostic = vi.spyOn(console, 'error').mockImplementation(() => {});
   await startCli('--workload', 'unknown');
   expect(process.exitCode).toBe(1);
-  expect(diagnostic).toHaveBeenCalledWith('Error: Use --workflow <vanilla|prompt-guardrails|katatay> --workload <farewell|orders> [--steps N], --resume <trajectory-id>, --replay <run-id>, or --compare <id1,id2,id3>');
+  expect(diagnostic).toHaveBeenCalledWith('Error: Use --workflow <vanilla|prompt-guardrails|katatay> --workload orders [--steps N], --resume <trajectory-id>, --replay <run-id>, or --compare <id1,id2,id3>');
 });
 
 test('the katatay CLI creates run evidence when the participant credential is missing', async () => {
   await installDockerFixture(store);
   vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', undefined);
-  await startCli('--workflow', 'katatay', '--workload', 'farewell');
+  await startCli('--workflow', 'katatay', '--workload', 'orders');
   const [id] = await readdir(join(store, 'runs'));
-  const report = JSON.parse(await readFile(join(store, 'runs', id, 'result.json'), 'utf8'));
-  expect(report).toMatchObject({workflow:'katatay', completion:'missing_credential'});
+  const report = JSON.parse(await readFile(join(store, 'runs', id, 'attempt.json'), 'utf8'));
+  expect(report).toMatchObject({workflow:'katatay', completion:'not_started',stage:'ready'});
   expect(process.exitCode).toBe(1);
 });

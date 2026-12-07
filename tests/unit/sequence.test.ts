@@ -7,6 +7,7 @@ import * as definitions from '../../src/evaluation/workload.ts';
 import * as measurement from '../../src/evaluation/participant.ts';
 import * as trajectory from '../../src/isolation/trajectory.ts';
 import { checked } from '../../src/process.ts';
+import * as evidence from '../../src/run-evidence.ts';
 import { json } from '../support/store.ts';
 import { manifest, reportPath, sequenceArgs, sequenceStore } from '../support/sequence.ts';
 
@@ -22,7 +23,7 @@ afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(store
 test.each([
   ['--resume', '../invalid'],
   ['--resume', 'a', '--steps', '2'],
-  ['--steps', '3', '--workflow', 'vanilla', '--workload', 'farewell'],
+  ['--steps', '4', '--workflow', 'vanilla', '--workload', 'orders'],
 ])('rejects invalid sequence arguments before creating a trajectory (%s %s)', async (...args) => {
   await expect(main(args)).rejects.toThrow(/Invalid trajectory ID|Invalid step count|Use --workflow/);
   expect(await readdir(store)).not.toContain('trajectories');
@@ -46,6 +47,17 @@ test('recovery refuses a changed schedule, invalid attempt identities and an une
     await expect(main(resume)).rejects.toThrow('Trajectory identity or schedule mismatch');
   }
   expect(await readdir(join(store, 'runs'))).toHaveLength(1);
+  expect(evaluator.score).not.toHaveBeenCalled();
+});
+
+test('a different runner digest prevents recovery before dispatch or scoring', async () => {
+  vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', undefined);
+  await expect(main(sequenceArgs('vanilla'))).rejects.toThrow('Development needs');
+  const state = await manifest(store);
+  const provenance = await evidence.provenance();
+  vi.spyOn(evidence, 'provenance').mockResolvedValue({...provenance, sourceDigest:'different-runner'});
+  await expect(main(['--resume', state.trajectoryId])).rejects.toThrow('Resume requires the frozen benchmark runner and tool lock');
+  expect(await manifest(store)).toEqual(state);
   expect(evaluator.score).not.toHaveBeenCalled();
 });
 
@@ -109,7 +121,7 @@ test('an exhausted infrastructure retry without a captured checkout blocks the n
 test.each(['empty', 'failed'] as const)('a measured %s baseline is reused without another evaluator invocation', async mode => {
   const score = vi.mocked(evaluator.score);
   score.mockResolvedValueOnce([]);
-  const observed = mode === 'empty' ? [] : [{ id: 'farewell.custom', version: 1, status: 'failed' as const }];
+  const observed = mode === 'empty' ? [] : [{ id: 'draft.retrieve', version: 1, status: 'failed' as const }];
   score.mockResolvedValueOnce(observed);
   expect(await main(sequenceArgs('vanilla'))).toBe(0);
   const state = await manifest(store);
@@ -124,9 +136,9 @@ test('a missing measurement at step three rescores the second release at its sub
   vi.spyOn(definitions, 'readReleases').mockResolvedValue([first, second, third]);
   const score = vi.mocked(evaluator.score);
   score.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([
-    { id: 'farewell.empty', version: 2, status: 'unavailable' },
+    { id: 'submit.atomic', version: 2, status: 'unavailable' },
   ]);
-  expect(await main(['--workflow', 'vanilla', '--workload', 'farewell', '--steps', '3'])).toBe(1);
+  expect(await main(['--workflow', 'vanilla', '--workload', 'orders', '--steps', '3'])).toBe(1);
   const state = await manifest(store);
   const report = await json(reportPath(store, state.steps[2].attempts[0]));
   const predecessor = await json(reportPath(store, state.steps[1].attempts[0]));

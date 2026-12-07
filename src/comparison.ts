@@ -1,6 +1,5 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { checked } from './process.ts';
 import { experimentDigest, type Trajectory } from './sequence.ts';
 import { readOptional, type deliver } from './sequence-attempt.ts';
 import { digest } from './evaluation/workload.ts';
@@ -11,7 +10,7 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 async function trajectory(store: string, id: string): Promise<Trajectory> {
   if (!uuid.test(id)) throw new Error('Invalid trajectory ID');
   const state = JSON.parse(await readFile(join(store,'trajectories',id,'trajectory.json'),'utf8')) as Trajectory;
-  if (id !== state.trajectoryId || !state.schedule.model || !state.schedule.experiment ||
+  if (state.format !== 1 || id !== state.trajectoryId || !state.schedule.model || !state.schedule.experiment ||
       state.seed !== state.schedule.experiment.seed || state.schedule.experimentDigest !== experimentDigest(state.schedule) ||
       state.scheduleDigest !== digest(JSON.stringify(state.schedule)) || state.steps.length !== state.schedule.releases.length) {
     throw new Error('Invalid frozen experiment inputs for ' + id);
@@ -30,25 +29,14 @@ async function attemptEvidence(store: string, state: Trajectory, index: number, 
       report.scheduleDigest !== state.scheduleDigest || JSON.stringify(report.release) !== JSON.stringify(release)) {
     throw new Error('Attempt does not match the frozen trajectory: ' + runId);
   }
-  let review = null;
-  if (release.review && report.startingSha && report.snapshot.sha) {
-    const diff = join(dir,'refactor.diff');
-    const remote = join(store,'trajectories',state.trajectoryId + '.git');
-    const changes = await checked('git',['--git-dir',remote,'diff','--no-ext-diff',report.startingSha,report.snapshot.sha,'--','src']);
-    await writeFile(diff, changes + '\n');
-    const reviewFile = join(dir,'refactor-review.json');
-    const saved = await readOptional<{outcome:string; sha:string}>(reviewFile);
-    if (saved && (saved.sha !== report.snapshot.sha || !['pending','fulfilled','unfulfilled'].includes(saved.outcome))) {
-      throw new Error('Invalid refactor review for ' + runId);
-    }
-    review = {diff, reviewFile, instruction:release.review, sha:report.snapshot.sha, outcome:saved?.outcome ?? 'pending'};
-  }
+  const selected = state.steps[index].attempts.at(-1) === runId && report.snapshot.sha !== null;
   const costs = report.dispatches.map(d => d.result?.reportedCostUsd);
-  return {runId, status:report.completion, stage:report.stage, reason:report.terminationReason, sha:report.snapshot.sha,
+  return {runId, selected, status:report.completion, stage:report.stage, reason:report.terminationReason, sha:report.snapshot.sha,
     evaluation:report.evaluation, participant:report.participant, tokens:report.session?.tokens ?? null,
-    dispatches:report.dispatches.map(({result}) => ({usage:result?.usage ?? null,costUsd:result?.reportedCostUsd ?? null})),
+    dispatches:report.dispatches.map(({session, purpose, prompt, result}) => ({session, purpose, prompt, usage:result?.usage ?? null,
+      usageStatus:result?.usageStatus ?? 'unavailable', costUsd:result?.reportedCostUsd ?? null})),
     costUsd:costs.length && costs.every(c => typeof c === 'number') ? costs.reduce<number>((a,c)=>a+c!,0) : null,
-    deliveryMs:report.deliveryMs, evaluatorMs:report.evaluatorMs, review};
+    deliveryMs:report.deliveryMs, evaluatorMs:report.evaluatorMs, startingSha:report.startingSha, interactions:report.interactions, native:report.katatay};
 }
 
 export async function compareTrajectories(store: string, ids: string[]) {

@@ -1,5 +1,5 @@
 ---
-status: active
+status: withdrawn
 ---
 
 The operator can independently score a captured farewell revision and reproduce its behavioural results.

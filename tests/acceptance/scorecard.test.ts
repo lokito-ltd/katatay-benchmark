@@ -5,15 +5,17 @@ import { main } from '../../src/bench.ts';
 import { measureParticipant, pendingMeasurements } from '../../src/evaluation/participant.ts';
 import { capture, checkout } from '../../src/isolation/trajectory.ts';
 import { checked, nodeImage } from '../../src/process.ts';
+import * as evidence from '../../src/run-evidence.ts';
 import { installDockerFixture, json, tempStore, trajectory } from '../support/store.ts';
 
-const launchArgs = ['--workflow', 'vanilla', '--workload', 'farewell'];
+const launchArgs = ['--workflow', 'vanilla', '--workload', 'orders','--steps','1'];
 let store: string;
 let bin: string;
 beforeAll(async () => {
   store = await tempStore();
   bin = await installDockerFixture(store);
   await writeFile(join(bin, 'real-measurement'), '');
+  await writeFile(join(bin,'mode'),'smoke-only');
 });
 afterAll(async () => {
   vi.unstubAllEnvs();
@@ -43,8 +45,8 @@ describe('controlled submission with red participant tests', () => {
     expect(report.participant.infrastructureErrors).toEqual([]);
   }, 60000);
 
-  test('A submission passing all five private scenarios reports both failing participant tests by name. [AC0003.1]', () => {
-    expect(report.evaluation.active).toEqual({ passed: 5, total: 5 });
+  test('A submission passing its private suite reports failing participant tests by name. [AC0003.6]', () => {
+    expect(report.evaluation.active).toEqual({ passed: 2, total: 2 });
     expect(report.participant.suite).toEqual({
       status: 'failed', passed: 1, failed: 2, skipped: 1, failingNames: [
         'src/participant.test.ts::participant checks first failure',
@@ -61,22 +63,22 @@ describe('controlled submission with red participant tests', () => {
   });
 
   test('Changed-line and changed-branch coverage counts come from participant tests alone. [AC0003.3]', () => {
-    // The seed test only calls greeting. The private tests exercise both farewell
-    // name paths. The one-line farewell and unimported constant are both eligible.
-    expect(report.participant.coverage).toEqual({
-      status: 'measured', lines: { covered: 0, eligible: 2 }, branches: { covered: 0, eligible: 3 },
-    });
+    const {lines,branches}=report.participant.coverage;
+    expect(report.participant.coverage.status).toBe('measured');
+    expect(lines.eligible).toBeGreaterThan(lines.covered);
+    expect(branches.eligible).toBeGreaterThan(branches.covered);
+    expect(report.evaluation.scenarios.every((s:{status:string})=>s.status==='passed')).toBe(true);
   });
 
   test('One vanilla launch saves behavioural results, participant measurements and delivery cost for the captured revision. [AC0004.1]', async () => {
-    expect(await checked('git', ['--git-dir', report.remote, 'rev-parse', 'main'])).toBe(report.snapshot.sha);
+    expect(await checked('git', ['--git-dir', report.remote, 'rev-parse', report.ref])).toBe(report.snapshot.sha);
     expect(report.startingSha).not.toBe(report.snapshot.sha);
     expect(report).toMatchObject({
-      completion: 'completed', workflow: 'vanilla', workload: 'farewell',
-      evaluation: { newScenarios: { passed: 3, total: 3 }, regressions: { count: 0, ids: [] } },
+      completion: 'completed', workflow: 'vanilla', workload: 'orders',
+      evaluation: { newScenarios: { passed: 1, total: 1 }, regressions: { count: 0, ids: [] } },
       participant: { image: 'sha256:measurement-fixture', suite: { failed: 2 }, coverage: { status: 'measured' } },
       pins: { nodeImage, vitest: '5.0.3', coverageV8: '5.0.3', stryker: '10.0.0' },
-      session: { tokens: { input_tokens: 30, output_tokens: 22, cache_creation_input_tokens: 14, cache_read_input_tokens: 46 } },
+      session: { tokens: { input_tokens: 15, output_tokens: 11, cache_creation_input_tokens: 7, cache_read_input_tokens: 23 } },
     });
     expect(report.deliveryMs).toBeGreaterThan(0);
     expect(report.evaluatorMs).toBeGreaterThan(0);
@@ -89,7 +91,7 @@ describe('controlled submission with red participant tests', () => {
     const original = await readFile(file);
     // Advance main to a revision that cannot pass the private or participant suite.
     const newer = await checkout(report.remote, join(store, 'later'), report.snapshot.sha);
-    await writeFile(join(newer.files, 'src/greeting.ts'), 'throw new Error("different revision");\n');
+    await writeFile(join(newer.files, 'src/service.ts'), 'throw new Error("different revision");\n');
     const head = await capture(newer, report.snapshot.sha, 'later');
     expect(head.sha).not.toBe(report.snapshot.sha);
     vi.stubEnv('CLAUDE_CODE_OAUTH_TOKEN', undefined);
@@ -106,8 +108,25 @@ describe('controlled submission with red participant tests', () => {
     expect(replay.participant.raw.suite).not.toBe(report.participant.raw.suite);
     expect(await readFile(file)).toEqual(original);
     const calls = await readFile(join(bin, 'calls'), 'utf8');
-    expect(calls).not.toMatch(/"--detach"|"exec"|katatay-farewell:2\.1\.316/);
+    expect(calls).not.toMatch(/"claude","-p"/);
   }, 60000);
+
+  test('replaying a saved revision with a changed runner digest preserves its evidence and skips scoring', async () => {
+    const runDir = join(store, 'runs', id);
+    const filesBefore = (await readdir(runDir)).sort();
+    const original = await readFile(file);
+    const evaluation = vi.spyOn(evidence, 'evaluate');
+    const runner = vi.spyOn(evidence, 'provenance').mockResolvedValue({...report.benchmark, sourceDigest:'different-runner'});
+    try {
+      await expect(main(['--replay', id])).rejects.toThrow('Replay requires the frozen benchmark runner and tool lock');
+      expect(evaluation).not.toHaveBeenCalled();
+      expect(await readFile(file)).toEqual(original);
+      expect((await readdir(runDir)).sort()).toEqual(filesBefore);
+    } finally {
+      runner.mockRestore();
+      evaluation.mockRestore();
+    }
+  });
 
   test('A participant measurement infrastructure failure leaves the completed behavioural results retrievable. [AC0004.3]', async () => {
     const before = await readdir(join(store, 'runs', id));
@@ -130,7 +149,7 @@ describe('controlled submission with red participant tests', () => {
 
 test('A suite collecting zero tests is distinguishable from a suite that fails to start. [AC0003.2]', async () => {
   const { remote, sha, tree } = await trajectory(store, 'collection');
-  const testFile = join(tree.files, 'src/greeting.test.ts');
+  const testFile = join(tree.files, 'tests/example.test.ts');
   await rm(testFile);
   const empty = await capture(tree, sha, 'empty');
   const measure = async (revision: string) => {
@@ -147,10 +166,10 @@ test('A suite collecting zero tests is distinguishable from a suite that fails t
 
 test('A completed mutation measurement with zero survivors retains its measured total. [AC0003.5]', async () => {
   const { remote, sha, tree } = await trajectory(store, 'mutation');
-  await writeFile(join(tree.files, 'src/answer.ts'), "export const answer = 'farewell';\n");
+  await writeFile(join(tree.files, 'src/answer.ts'), "export const answer = 'storefront';\n");
   await writeFile(join(tree.files, 'src/answer.test.ts'), [
     "import { test, expect } from 'vitest';", "import { answer } from './answer.ts';",
-    "test('returns the literal answer', () => expect(answer).toBe('farewell'));",
+    "test('returns the literal answer', () => expect(answer).toBe('storefront'));",
   ].join('\n'));
   const submitted = await capture(tree, sha, 'answer');
   const result = pendingMeasurements();

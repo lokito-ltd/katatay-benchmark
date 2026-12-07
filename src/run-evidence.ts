@@ -5,7 +5,7 @@ import { develop, claudeVersion, model } from './operator/session.ts';
 import { score } from './evaluation/score.ts';
 import { measureParticipant, measurementPins, pendingMeasurements, type Measurements } from './evaluation/participant.ts';
 import { summarize, type Observation, type TestIdentity } from './evaluation/scenarios.ts';
-import { checked, nodeImage, root, workload, workloadDir, type Workload } from './process.ts';
+import { checked, nodeImage, root } from './process.ts';
 import { katatayPin } from './operator/katatay-image.ts';
 import { katatayEvidence } from './operator/katatay.ts';
 
@@ -13,10 +13,10 @@ import type { Release } from './evaluation/workload.ts';
 
 export type Workflow = 'vanilla' | 'prompt-guardrails' | 'katatay';
 
-const instructionPath = 'workloads/farewell/guardrails/engineering-instructions-v1.md';
+const instructionPath = 'workloads/orders/guardrails/engineering-instructions-v1.md';
 
 export async function loadEngineeringInstructions() {
-  const text = await readFile(join(root, instructionPath), 'utf8');
+  const text = (await readFile(join(root, instructionPath), 'utf8')).trimEnd();
   if (!text.trim()) throw new Error(`Empty engineering instructions: ${instructionPath}`);
   return { path: instructionPath, sha256: createHash('sha256').update(text).digest('hex'), text };
 }
@@ -29,9 +29,9 @@ export async function save(path: string, value: unknown) {
 
 export async function provenance() {
   const sha = await checked('git', ['rev-parse', 'HEAD'], root);
-  // Hash the shared runner and workload. The selected engineering instructions have their own digest.
+  // The schedule freezes the workload separately. This digest identifies the executable runner and tool lock.
   const list = await checked('git', ['ls-files', '-co', '--exclude-standard', '-z', '--',
-    'src', 'workloads', 'package.json', 'package-lock.json', `:(exclude)${instructionPath}`], root);
+    'src', 'package.json', 'package-lock.json'], root);
   const hash = createHash('sha256');
   for (const file of list.split('\0').filter(Boolean).sort()) {
     let bytes: Buffer;
@@ -48,6 +48,7 @@ export async function provenance() {
 interface EvaluationRecord {
   release: Release | null; previousCases: TestIdentity[];
   remote: string; startingSha: string | null; snapshot: { sha: string | null }; baseline: Observation[];
+  katatay?: {baseline: string | null} | null;
   evaluatorMs: number; evaluation: ReturnType<typeof summarize> | null; participant: Measurements;
 }
 
@@ -61,19 +62,17 @@ export async function evaluate(record: EvaluationRecord, file: string) {
   const sha = record.snapshot.sha!;
   if (!record.release) throw new Error('Run has no frozen release');
   const suite = record.release.suite;
-  const observations = record.release.orders
-    ? await score(record.remote, sha, false, suite, record.release.orders, record.startingSha)
-    : await score(record.remote, sha, false, suite);
+  const observations = await score(record.remote, sha, false, suite);
   record.evaluation = summarize(observations, record.baseline, record.previousCases, suite.cases);
   await checkpoint();
-  await measureParticipant(record.remote, record.startingSha, sha, file + '.evidence', record.participant, checkpoint);
+  await measureParticipant(record.remote, record.katatay?.baseline ?? record.startingSha, sha, file + '.evidence', record.participant, checkpoint);
   await checkpoint();
   return record.evaluation;
 }
 
 export async function newReport(runId: string, stepId: string, trajectoryId: string, workflow: Workflow, remote: string, credentialAvailable: boolean) {
   return {
-    runId, stepId, trajectoryId, workflow, workload: 'farewell', remote,
+    runId, stepId, trajectoryId, workflow, format: 1, workload: 'orders', remote,
     release: null as Release | null, previousCases: [] as TestIdentity[],
     engineeringInstructions: null as Awaited<ReturnType<typeof loadEngineeringInstructions>> | null,
     benchmark: await provenance(), pins: { nodeImage, claudeVersion, model, ...measurementPins, ...(workflow === 'katatay' ? { katatay: katatayPin } : {}) },
@@ -88,11 +87,3 @@ export async function newReport(runId: string, stepId: string, trajectoryId: str
 }
 
 export type Report = Awaited<ReturnType<typeof newReport>>;
-
-export async function buildDevelopmentImage(name: Workload = 'farewell') {
-  const tag = 'katatay-' + name + ':' + claudeVersion;
-  const context = name === 'farewell' ? workload : workloadDir(name);
-  const dockerfile = name === 'farewell' ? [] : ['-f', join(workload,'Dockerfile')];
-  await checked('docker', ['build', '-q', '-t', tag, ...dockerfile, context]);
-  return checked('docker', ['image', 'inspect', '--format', '{{.Id}}', tag]);
-}

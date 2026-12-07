@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "seq": 15,
+  "prev": "1765d5f746c9b3ee55aab2d2685cf90eeaa27e625e9b5dc3b7d182374b7e8111",
+  "ts": "2026-12-07T19:07:30.104Z",
+  "event": "verified",
+  "payload": {
+    "treeFingerprint": "fe8ff7429e03f8871cab8f9304da5c5e65f8b2a38bc940a1a147b6255ec9c0b4",
+    "baseline": "a937a006e7f7f0a075dd41adacc29fd789aa65d9",
+    "rulebookFingerprint": "9647811f3270adcc7712666668d1e670bbc144bd751ebcd1d96b46575546e5cf",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/all.xml",
+            "snapshot": ".katatay/local/codex_three-release-http-orders/junit/20261207T190728.515Z_qbtCyAWj3XUVBvX-ssKKBl5gPk8KDP7MPIQSLznA-94.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/codex_three-release-http-orders/junit/analysis/20261207T190728.542Z_RmxlK-_fTKyRYepC1I8PlS7BX_EhNxbghykcVN4ftxw.json"
+          }
+        ],
+        "summary": {
+          "total": 206,
+          "passed": 206,
+          "failed": 0,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "coverage",
+        "status": "ok",
+        "reason": "every folder is at or above its minimum",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw LCOV coverage",
+            "snapshot": ".katatay/local/codex_three-release-http-orders/coverage/20261207T190728.841Z_WSVuW1vXCUe8u_5p4lTtdT1jgILB1l497HmZvfISYc4.lcov"
+          },
+          {
+            "role": "analysis",
+            "title": "Coverage thresholds and changed lines",
+            "snapshot": ".katatay/local/codex_three-release-http-orders/coverage/20261207T190728.842Z_7wEKWiO0adFqWj7E9cwnajd0TgnFVsgPzZ0VQNZjp-M.json"
+          }
+        ],
+        "summary": {
+          "folders": [
+            {
+              "folder": "src/",
+              "lines": {
+                "percent": 99.4,
+                "target": 90
+              },
+              "branches": {
+                "percent": 93.7,
+                "target": 85
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "mutation",
+        "status": "reused",
+        "reason": "Runs once per approved plan.",
+        "source": {
+          "seq": 13,
+          "fingerprint": "f0a2b5d2fc0eafe780e62528c0465473b2ff25d9f1b1d53c84495f1172f9fef9"
+        },
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw mutation results",
+            "snapshot": ".katatay/local/codex_three-release-http-orders/mutation/raw/20261207T164100.183Z_eliD-2p-aU9ymyg1eBUwwkQOkO5isA5XxoIXstBvP20.json"
+          },
+          {
+            "role": "analysis",
+            "title": "Mutation findings and limitations",
+            "snapshot": ".katatay/local/codex_three-release-http-orders/mutation/findings/20261207T164100.184Z_itpX9uom6F8ibM3cJ_Tgv4wdQRPUAu_gZ_wVvkgFtms.json"
+          }
+        ],
+        "summary": {
+          "totalMutants": 44,
+          "killed": 1,
+          "survived": 0,
+          "unproved": 29,
+          "ignored": 14,
+          "errored": 0
+        }
+      },
+      {
+        "name": "harness-version",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      },
+      {
+        "name": "git-secrets",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "git-secrets output",
+            "snapshot": ".katatay/local/codex_three-release-http-orders/checks/raw/20261207T190730.002Z_89ub4cvAMZ-9DFDI2lVBNbqi0vPvhLQvO7B2NT0EzVg.txt"
+          }
+        ],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      }
+    ],
+    "testFingerprint": "1f4a87b43f9ef9f7cf74195f1787047fefc59afbbed53352dbc736bf039daa1a",
+    "implementationFingerprint": "bca0a167b2cbf8feb3295039f4ab9212af3fbc98d2f25d76172d355fff4ad202"
+  }
+}

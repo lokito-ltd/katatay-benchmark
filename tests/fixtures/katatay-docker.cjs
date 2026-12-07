@@ -15,8 +15,8 @@ const put = (name, value) => fs.writeFileSync(local(name), value);
 const mode = fs.existsSync(local('case')) ? read('case') : 'recorded';
 const mount = dst => args.find(a => a.includes(',dst=' + dst + ',') || a.endsWith(',dst=' + dst))?.split(',')[1].slice(4);
 const git = (...cmd) => execFileSync('git', cmd, { encoding: 'utf8' }).trim();
-const initialPlan = '## Why\n\nPreserve café greetings.  \n';
-const revisedPlan = initialPlan + '\n## What\n\nImplement farewell.\n';
+const initialPlan = '## Why\n\nPreserve storefront behaviour.  \n';
+const revisedPlan = initialPlan + '\n## What\n\nSupport the storefront request.\n';
 const branch = () => read('branch');
 const product = () => read('product');
 const baseline = () => git('--git-dir', read('target'), 'rev-parse', 'main');
@@ -54,7 +54,7 @@ function conversation() {
         input: tool === 'initial' ? {} : { plan } } });
   }
   const lines = createInterface({ input: process.stdin });
-  lines.on('line', line => {
+  lines.on('line', async line => {
     const msg = JSON.parse(line);
     if (msg.type === 'control_response') {
       assert.equal(msg.response.request_id, 'request-' + pending.tool);
@@ -77,16 +77,10 @@ function conversation() {
       request('initial', initialPlan);
       return;
     }
-    if (read('phase') === 'implementing' && fs.existsSync(local('order-releases.json'))) {
-      const first = read('messages').trim().split('\n').map(s=>JSON.parse(s)).find(m=>m.session === session);
-      require('./orders-participant.cjs').submit(product(),first.prompt);
-      append('triaged'); put('phase','converging');
-    } else if (read('phase') === 'implementing') {
-      const source = path.join(product(), 'src/greeting.ts');
-      const before = fs.readFileSync(source, 'utf8');
-      if (before.includes('export function farewell')) fs.writeFileSync(source, before.replace("name || 'world'", "name || 'friend'"));
-      else fs.appendFileSync(source,
-        "\nexport function farewell(name, phrase = 'Goodbye') { return phrase + ', ' + (name || 'world') + '!'; }\n");
+    if (read('phase') === 'implementing') {
+      const task = read('messages').trim().split('\n').map(JSON.parse).find(m=>m.session === session).prompt;
+      const fixture = await import(require('node:url').pathToFileURL(read('participant-module')).href);
+      await fixture.implement(product(),fixture.releaseNumber(task));
       append('triaged'); put('phase', 'converging');
     } else if (read('phase') === 'converging') {
       if (mode === 'failed-gate') {
@@ -117,9 +111,20 @@ if (args[0] === 'build' && args.includes('-f')) {
   if (fs.existsSync(local('wire'))) {
     const stream = createInterface({ input: process.stdin });
     stream.once('line', () => {
-      process.stdout.write(read('wire'));
-      stream.close();
-      process.stdin.destroy();
+      const lines = read('wire').trimEnd().split('\n');
+      function finish() {
+        stream.close();
+        process.stdin.destroy();
+      }
+      if (fs.existsSync(local('await-response'))) {
+        const boundary = lines.findIndex(line => line.includes('"type":"control_request"')) + 1;
+        process.stdout.write(lines.slice(0,boundary).join('\n')+'\n');
+        stream.once('line', reply => {
+          assert.equal(JSON.parse(reply).type,'control_response');
+          put('wire-response.json', reply);
+          process.stdout.write(lines.slice(boundary).join('\n')+'\n',finish);
+        });
+      } else process.stdout.write(read('wire'),finish);
     });
   } else conversation();
 } else if (args[0] === 'exec' && args.includes('cat')) {

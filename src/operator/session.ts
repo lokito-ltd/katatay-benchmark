@@ -1,11 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { checked, run, workload, type Output } from '../process.ts';
+import { checked, type Output } from '../process.ts';
 
-import { readReleases } from '../evaluation/workload.ts';
+import { sendKatatayTurn, type Channel } from './katatay-channel.ts';
+import { plainQuestions } from './clarification.ts';
 
-export const legacyModel = 'claude-opus-4-6';
 export const model = 'claude-opus-5-5';
 export const claudeVersion = '2.1.316';
 export class ContainerStopError extends Error {}
@@ -30,57 +28,52 @@ export function readTurn(output: Output, sessionId: string, expectedModel: strin
   else if (final.session_id !== sessionId) status = 'session_mismatch';
   else if (models.size !== 1 || !models.has(expectedModel)) status = 'model_mismatch';
   const reportedCostUsd = typeof final?.total_cost_usd === 'number' ? final.total_cost_usd : null;
-  return { status, sessionId: final?.session_id ?? null, models: [...models], usage, reportedCostUsd, exitCode: output.code as number | null };
+  return { status, sessionId: final?.session_id ?? null, models: [...models], usage, reportedCostUsd, usageStatus: Object.keys(usage).length ? 'reported' : 'unavailable', exitCode: output.code as number | null };
 }
 
+export type Purpose = 'product' | 'clarification' | 'post-triage-improvement' | 'native-continuation' | 'record';
+export interface Interaction {
+  kind: string;
+  session: string;
+  sender: 'operator' | 'participant';
+  content: unknown;
+  turn: number;
+}
 export interface DeliveryOptions {
-  providerFile?: string;
-  model?: string;
+  model: string;
   task: string;
   improvement: string;
-  container?: string;
-  onTurn?: (session: string, prompt: string, result?: ReturnType<typeof readTurn>) => Promise<void>;
+  container: string;
+  onTurn: (session: string, prompt: string, purpose: Purpose, result?: ReturnType<typeof readTurn>) => Promise<void>;
+  onEvent: (event: Interaction) => Promise<void>;
 }
 
-export async function firstTask() {
-  return (await readReleases(1))[0].task;
-}
-
-export async function conductSession(send: (id: string, resume: boolean, prompt: string) => Promise<Output>, options?: DeliveryOptions) {
-  const id = randomUUID();
-  const turns = [];
-  const prompts = options ? [options.task, options.improvement] :
-    await Promise.all([firstTask(), readFile(join(workload, 'improve.txt'), 'utf8').then(text => text.trimEnd())]);
-  for (const prompt of prompts) {
-    await options?.onTurn?.(id, prompt);
-    let turn;
-    try {
-      const output = await send(id, turns.length === 1, prompt);
-      turn = readTurn(output, id, options?.model);
-      if (options && output.code === 125) turn.status = 'infrastructure_error';
-    } catch (error) {
-      const status = options && !(error instanceof SyntaxError) ? 'infrastructure_error' : 'interrupted';
-      turn = { sessionId: null, models: [], usage: {}, reportedCostUsd: null, exitCode: null, status };
-    }
-    turns.push({ ...turn, prompt });
-    await options?.onTurn?.(id, prompt, turn);
-    if (turn.status !== 'completed') break;
+export async function participantTurn(channel: Channel, initial: string, purpose: Purpose,
+  turns: Awaited<ReturnType<typeof sendKatatayTurn>>[], options: DeliveryOptions) {
+  let prompt = initial;
+  for (;;) {
+    channel.turn = turns.length + 1;
+    await options.onTurn(channel.sessionId, prompt, purpose);
+    const turn = await sendKatatayTurn(channel, prompt, turns.length === 0);
+    await options.onTurn(channel.sessionId, prompt, purpose, turn);
+    turns.push(turn);
+    if (turn.status !== 'completed') return turn;
+    const selections = plainQuestions(turn.finalText);
+    if (!selections.length) return turn;
+    await options.onEvent({session: channel.sessionId, turn: channel.turn, sender:'participant',
+      kind:'clarification-request', content:selections});
+    purpose = 'clarification';
+    prompt = selections.map(s => s.answer).join('\n');
   }
-  const tokens: Record<string, number> = {};
-  for (const turn of turns) {
-    for (const [key, count] of Object.entries(turn.usage)) tokens[key] = (tokens[key] ?? 0) + count;
-  }
-  return { id, turns, tokens, status: turns.at(-1)!.status };
 }
 
-export async function develop(files: string, credential: string, image: string, engineeringInstructions?: string, options?: DeliveryOptions) {
-  const name = options?.container ?? 'farewell-' + randomUUID();
+export async function develop(files: string, credential: string, image: string, engineeringInstructions: string | undefined, options: DeliveryOptions) {
+  const name = options.container;
   const user = `${process.getuid!()}:${process.getgid!()}`;
   const docker = (args: string[]) => checked('docker', args);
   await docker(['run', '--detach', '--name', name, '--cap-drop=ALL', '--security-opt=no-new-privileges',
     '--user', user, '--env', 'HOME=/home/participant', '--tmpfs', '/home/participant:mode=1777',
     '--mount', `type=bind,source=${files},target=/product`, '--volume', '/product/node_modules',
-    ...(options?.providerFile ? ['--mount', 'type=bind,src=' + options.providerFile + ',dst=/opt/orders/provider.mjs,readonly'] : []),
     '--workdir', '/product', image, 'sleep', 'infinity']);
   const stop = () => { void docker(['kill', name]).catch(() => {}) };
   process.on('SIGINT', stop);
@@ -88,12 +81,15 @@ export async function develop(files: string, credential: string, image: string, 
   try {
     const version = await docker(['exec', name, 'claude', '--version']);
     if (version !== claudeVersion + ' (Claude Code)') throw new Error('Claude Code version mismatch');
-    return { version, ...await conductSession((id, resume, prompt) => run('docker', [
-      'exec', '--env', 'CLAUDE_CODE_OAUTH_TOKEN', name, 'claude', '-p', '--verbose',
-      '--output-format', 'stream-json', '--model', options?.model ?? model, resume ? '--resume' : '--session-id', id,
-      ...(engineeringInstructions === undefined ? [] : ['--append-system-prompt', engineeringInstructions]),
-      '--allowedTools', 'Bash,Edit,Write,Read,Glob,Grep', '--', prompt,
-    ], undefined, { ...process.env, CLAUDE_CODE_OAUTH_TOKEN: credential }), options) };
+    const id = randomUUID();
+    const channel: Channel = { sessionId:id, container:name, credential, model:options.model,
+      onEvent:options.onEvent, native:false, files, evidence:'', branch:'', baseline:'', approvals:[] };
+    const turns: Awaited<ReturnType<typeof sendKatatayTurn>>[] = [];
+    const prompt = engineeringInstructions ? options.task + '\n\n' + engineeringInstructions : options.task;
+    const last = await participantTurn(channel, prompt, 'product', turns, options);
+    const tokens: Record<string,number> = {};
+    for (const turn of turns) for (const [key,count] of Object.entries(turn.usage)) tokens[key] = (tokens[key] ?? 0) + count;
+    return { id, version, turns, tokens, status:last.status };
   } finally {
     process.off('SIGINT', stop);
     process.off('SIGTERM', stop);

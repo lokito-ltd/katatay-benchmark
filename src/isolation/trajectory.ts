@@ -17,7 +17,7 @@ export async function initializeTrajectory(remote: string, scratch: string, dir 
     await git(['init', '--quiet', '--initial-branch=main', '--object-format=sha1'], seed);
     await git(['add', '.'], seed);
     const date = '2000-01-01T00:00:00Z';
-    await git(['commit', '-qm', dir === workload || dir.endsWith('/farewell/') ? 'Greeting seed' : 'Orders seed'], seed, { ...gitEnv, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
+    await git(['commit', '-qm', 'Orders seed'], seed, { ...gitEnv, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
     const sha = await git(['rev-parse', 'HEAD'], seed);
     const expected = (await readFile(join(dir, 'seed.sha'), 'utf8')).trim();
     if (sha !== expected) throw new Error(`Seed revision mismatch: ${sha}`);

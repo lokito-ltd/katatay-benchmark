@@ -1,0 +1,4 @@
+{
+  "id": "draft",
+  "prompt": "The shop only shows an example order today. Let customers start a draft with the items they want and see what it’ll cost. They should be able to come back to it by order ID.\n\nThe storefront will call `POST /orders` with `{\"items\":[{\"sku\":\"mug\",\"quantity\":2}]}` and expects `{\"id\":\"…\"}` back."
+}

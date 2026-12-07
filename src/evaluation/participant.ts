@@ -1,6 +1,7 @@
 import { copyFile, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { checkout } from '../isolation/trajectory.ts';
+import { dependencyImage, evaluationEnvironment } from './dependencies.ts';
 import { checked, root, run } from '../process.ts';
 import { addedRanges, changedCoverage, diagnostic, mutationCounts, productSource, suiteHealth,
   type Range, type RawMeasurement } from './metrics.ts';
@@ -24,8 +25,7 @@ export function pendingMeasurements(): Measurements {
 
 export async function measureParticipant(remote: string, start: string | null, sha: string, evidence: string,
   result: Measurements, checkpoint: () => Promise<void>) {
-  const env = { ...process.env };
-  delete env.CLAUDE_CODE_OAUTH_TOKEN;
+  const env = evaluationEnvironment();
   let scratch: string | undefined;
   try {
     await mkdir(evidence, { mode: 0o700 });
@@ -33,7 +33,7 @@ export async function measureParticipant(remote: string, start: string | null, s
     const tree = await checkout(remote, join(scratch, 'checkout'), sha);
     const ranges: Range[] = [];
     if (start) {
-      const names = await tree.command(['diff', '--no-renames', '--name-only', '-z', '--diff-filter=AMT', start, sha, '--', 'src/']);
+      const names = await tree.command(['diff', '--no-renames', '--name-only', '-z', '--diff-filter=AMT', start, sha, '--']);
       for (const file of names.split('\0').filter(productSource)) {
         const diff = await tree.command(['--literal-pathspecs', 'diff', '--no-ext-diff', '--no-textconv',
           '--no-renames', '--unified=0', start, sha, '--', file]);
@@ -46,7 +46,8 @@ export async function measureParticipant(remote: string, start: string | null, s
     await mkdir(context);
     for (const name of ['package.json', 'package-lock.json']) await copyFile(join(root, name), join(context, name));
     for (const name of ['Dockerfile', 'run.mjs']) await copyFile(join(root, 'src/evaluation/measurement', name), join(context, name));
-    result.image = await checked('docker', ['build', '-q', context], undefined, env);
+    const dependencies = await dependencyImage(tree.files, join(scratch,'dependencies'));
+    result.image = await checked('docker', ['build', '-q', '--build-arg', 'DEPENDENCY_IMAGE=' + dependencies, context], undefined, env);
 
     async function stage(name: 'suite' | 'mutation') {
       const output = await run('docker', ['run', '--rm', '--network=none', '--read-only', '--cap-drop=ALL',

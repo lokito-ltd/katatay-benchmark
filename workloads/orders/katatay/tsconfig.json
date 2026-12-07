@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "types": ["node"], "target": "ES2023", "module": "NodeNext", "strict": true,
+    "noEmit": true, "allowImportingTsExtensions": true, "skipLibCheck": true
+  },
+  "include": ["src", "tests"]
+}

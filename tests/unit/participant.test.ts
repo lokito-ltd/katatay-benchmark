@@ -64,7 +64,7 @@ test('a test-only diff produces measured zero denominators without starting Stry
   const { remote, sha, tree } = await trajectory(store);
   await mkdir(join(tree.files, 'src', '__tests__'));
   await writeFile(join(tree.files, 'src/__tests__/extra.ts'), '// test support\n');
-  await writeFile(join(tree.files, 'src/greeting.d.ts'), 'export const greeting: unknown;\n');
+  await writeFile(join(tree.files, 'src/product.d.ts'), 'export const product: unknown;\n');
   const submission = await capture(tree, sha, 'tests');
   const result = pendingMeasurements();
   await measureParticipant(remote, sha, submission.sha, join(store, 'raw'), result, async () => {});

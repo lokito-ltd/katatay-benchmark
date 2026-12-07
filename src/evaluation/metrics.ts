@@ -13,8 +13,8 @@ export function addedRanges(file: string, diff: string): Range[] {
 }
 
 export function productSource(file: string) {
-  return file.startsWith('src/') && /\.(?:[cm]?[jt]s|[jt]sx)$/.test(file)
-    && !/(?:^|\/)(?:__tests__|tests?)\/|\.(?:test|spec|d)\.[^.]+$/.test(file);
+  return /\.(?:[cm]?[jt]s|[jt]sx)$/.test(file)
+    && !/(?:^|\/)(?:__tests__|tests?|node_modules|coverage|reports|fixtures|[.][^/]+)\/|\.(?:test|spec|config|d)\.[^.]+$/.test(file);
 }
 
 interface Location { start: { line: number } }

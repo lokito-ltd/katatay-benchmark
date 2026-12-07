@@ -61,7 +61,7 @@ test('Recovery after publication scores the already published revision without s
   expect(recovered.snapshot).toEqual(journal.intended);
   expect(recovered.session).toEqual(journal.session);
   expect(recovered.deliveryMs).toBe(journal.deliveryMs);
-  expect(recovered.evaluation.active).toEqual({ passed: 6, total: 6 });
+  expect(recovered.evaluation.active).toEqual({ passed: 4, total: 4 });
   expect(evaluator.score).toHaveBeenLastCalledWith(journal.remote, journal.intended.sha, false, journal.release.suite);
   expect(await readFile(reportPath(store, first))).toEqual(original);
   expect(await readFile(join(bin, 'calls'))).toEqual(calls);
@@ -86,27 +86,17 @@ test('Repeated or concurrent recovery preserves completed results and sends at m
   expect(await main(resume)).toBe(0);
   expect(vi.mocked(evaluator.score).mock.calls.length).toBe(count);
   expect(await Promise.all(files.map(file => readFile(file)))).toEqual(before);
-  const calls: string[][] = (await readFile(join(bin, 'calls'), 'utf8')).trimEnd().split('\n').map(line => JSON.parse(line));
-  const improves = calls.filter(args => args[0] === 'exec' && args.at(-1) === state.schedule.improvement);
-  expect(improves).toHaveLength(2);
-  expect(improves.map(args => args[args.indexOf('--resume') + 1])).toEqual(before.map(bytes => JSON.parse(bytes.toString()).session.id));
+  const messages = (await readFile(join(bin,'messages'),'utf8')).trim().split('\n').map(line=>JSON.parse(line));
+  expect(messages.map(m=>m.prompt)).toEqual(state.schedule.releases.map((r:{task:string})=>r.task));
 }, 30000);
 
-function failImprovements(remaining: number) {
-  const run = host.run;
-  vi.spyOn(host, 'run').mockImplementation(async (program, args, cwd, env) => {
-    const output = await run(program, args, cwd, env);
-    if (remaining > 0 && program === 'docker' && args[0] === 'exec' && args.includes('--resume')) {
-      remaining--;
-      return { ...output, code: 125, stdout: output.stdout.replace('"is_error":false', '"is_error":false,"total_cost_usd":0.125') };
-    }
-    return output;
-  });
+async function failDeliveries(remaining: number) {
+  await writeFile(join(bin,'infra-remaining'),String(remaining));
 }
 
 test('A confirmed development infrastructure failure before publication permits one automatic replacement from the same starting revision. [AC0010.3]', async () => {
   await setup();
-  failImprovements(1);
+  await failDeliveries(1);
   expect(await main(sequenceArgs('vanilla'))).toBe(0);
   const state = await manifest(store);
   const [first, replacement] = await Promise.all(state.steps[0].attempts.map((id: string) => json(reportPath(store, id))));
@@ -123,7 +113,7 @@ test('A confirmed development infrastructure failure before publication permits 
 
 test('An exhausted infrastructure retry retains both attempt identities, termination reasons and available delivery costs. [AC0010.4]', async () => {
   await setup();
-  failImprovements(2);
+  await failDeliveries(2);
   expect(await main(sequenceArgs('vanilla'))).toBe(1);
   const state = await manifest(store);
   const attempts = state.steps[0].attempts;
@@ -132,10 +122,10 @@ test('An exhausted infrastructure retry retains both attempt identities, termina
   const reports = await Promise.all(attempts.map((id: string) => json(reportPath(store, id))));
   for (const [i, report] of reports.entries()) {
     expect(report).toMatchObject({ runId: attempts[i], attempt: i + 1, completion: 'infrastructure_error',
-      terminationReason: 'Participant returned infrastructure_error', session: { tokens: { input_tokens: 30, output_tokens: 22 } } });
+      terminationReason: 'Participant returned infrastructure_error', session: { tokens: { input_tokens: 15, output_tokens: 11 } } });
     expect(report.deliveryMs).toBeGreaterThan(0);
-    expect(report.dispatches[1].result.reportedCostUsd).toBe(0.125);
-    expect(report.dispatches[1].result.exitCode).toBe(125);
+    expect(report.dispatches[0].result.reportedCostUsd).toBe(0.125);
+    expect(report.dispatches[0].result.exitCode).toBe(125);
     expect(await host.checked('git', ['--git-dir', report.remote, 'rev-parse', report.ref])).toBe(report.snapshot.sha);
   }
   expect((await json(reportPath(store, state.steps[1].attempts[0]))).startingSha).toBe(reports[1].snapshot.sha);
@@ -170,3 +160,37 @@ test('A publication that does not match the saved trajectory and attempt is refu
   expect(vi.mocked(evaluator.score).mock.calls.length).toBe(scoreCalls);
   await expect(readFile(reportPath(store, second))).rejects.toMatchObject({ code: 'ENOENT' });
 }, 30000);
+
+test('recovery from the recorded post-triage dispatch intent keeps the partial revision and sends no second improvement',async()=>{
+  await setup('katatay');
+  const save=evidence.save;
+  const improvement='Review and improve the project’s tests for this change. Run the relevant tests.';
+  let interrupted=false;
+  const powerLoss=vi.spyOn(evidence,'save').mockImplementation(async(path,value)=>{
+    if(interrupted) throw new Error('fixture power loss');
+    await save(path,value);
+    const attempt=value as {stage?:string;interactions?:{kind:string}[];dispatches?:{purpose:string;result:unknown}[]};
+    const last=attempt.dispatches?.at(-1);
+    if(attempt.stage==='developing' && last?.purpose==='post-triage-improvement' && !last.result &&
+       attempt.interactions?.at(-1)?.kind==='dispatch-written') {
+      await vi.waitFor(async()=>expect((await readFile(join(bin,'messages'),'utf8'))).toContain(improvement));
+      interrupted=true;
+      throw new Error('fixture power loss');
+    }
+  });
+  await expect(main([...sequenceArgs('katatay').slice(0,-1),'1'])).rejects.toThrow('fixture power loss');
+  powerLoss.mockRestore();
+  const state=await manifest(store);
+  const first=state.steps[0].attempts[0];
+  const file=join(store,'runs',first,'attempt.json');
+  const journal=await json(file);
+  const session=journal.dispatches.at(-1).session;
+  expect(journal).toMatchObject({stage:'developing'});
+  for(let n=0;n<2;n++) await main(['--resume',state.trajectoryId]);
+  const actual=(await readFile(join(bin,'messages'),'utf8')).trim().split('\n').map(line=>JSON.parse(line));
+  expect(actual.filter(m=>m.session===session && m.prompt===improvement)).toHaveLength(1);
+  const partial=await json(file);
+  expect(partial.dispatches.at(-1)).toMatchObject({purpose:'post-triage-improvement',result:null});
+  expect(partial).toMatchObject({completion:'infrastructure_error',stage:'published'});
+  expect(await host.checked('git',['--git-dir',partial.remote,'show',partial.ref+':src/shop.ts'])).toContain('createServer');
+},60000);

@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "seq": 12,
+  "prev": "51e1cc474a5fa69c1caa4d9e55f49463bed0ef8c26c803fc68efdf85a6379bcf",
+  "ts": "2026-12-07T16:26:02.244Z",
+  "event": "verify_failed",
+  "payload": {
+    "treeFingerprint": "68b11a9a829a69ba5b0f5f9c276c1079c90d3adeeacb34dfcc6dba3437136347",
+    "baseline": "a937a006e7f7f0a075dd41adacc29fd789aa65d9",
+    "rulebookFingerprint": "9647811f3270adcc7712666668d1e670bbc144bd751ebcd1d96b46575546e5cf",
+    "tail": "\tindependent draft and submission releases A private failure at the first step leaves the second public task identical to the one released after a pass. [AC0008.3]\n\t\tSeed revision mismatch: b8f53fb9f0f49a868cfdf8fa109ac4bae998408c\n\tindependent draft and submission releases Each later session receives the selected preceding submission with its participant-authored code, tests and documentation. [AC0008.5]\n\t\tSeed revision mismatch: b8f53fb9f0f49a868cfdf8fa109ac4bae998408c\n\tThe second Katatay change starts on a fresh native branch with the prior revision as its target baseline. [AC0008.2]\n\t\tSeed revision mismatch: b8f53fb9f0f49a868cfdf8fa109ac4bae998408c\n\u001b[91m12:26:02 (25743) ERROR Stryker\u001b[39m There were failed tests in the initial test run.\nA test failed in Stryker's first pass, before any mutant was planted, so nothing could be measured. Stryker's log above names the test. A test that passes under the rulebook's test command and fails here usually needs something Stryker's sandbox copy of the repository lacks.\n(Stryker: There were failed tests in the initial test run.)\nMutation testing failed before it could say anything:\n  adapter: mutate (`npm run --silent mutate`) exited with 3, which means it crashed: only 0, 1 and 2 are results. That is the command failing, not a result, so nothing was concluded from it.\n  \u001b[91m12:26:02 (25743) ERROR DryRunExecutor\u001b[39m One or more tests failed in the initial test run:\n  …\n  \t\tSeed revision mismatch: b8f53fb9f0f49a868cfdf8fa109ac4bae998408c\n  \u001b[91m12:26:02 (25743) ERROR Stryker\u001b[39m There were failed tests in the initial test run.\n  A test failed in Stryker's first pass, before any mutant was planted, so nothing could be measured. Stryker's log above names the test. A test that passes under the rulebook's test command and fails here usually needs something Stryker's sandbox copy of the repository lacks.\n  (Stryker: There were failed tests in the initial test run.)\nmutation — mutation check broke\n\nverify: failed at mutation.",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/all.xml",
+            "snapshot": ".katatay/local/codex_three-release-http-orders/junit/20261207T162557.307Z_e23BkrvsohcshgSiVoH03SZvFEinKGOFFtigE-JS-LY.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/codex_three-release-http-orders/junit/analysis/20261207T162557.333Z_6_YIcR6O2OZAmscyzJI-CDU9M1hwZ105XRwdIZhOCPU.json"
+          }
+        ],
+        "summary": {
+          "total": 195,
+          "passed": 195,
+          "failed": 0,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "coverage",
+        "status": "ok",
+        "reason": "every folder is at or above its minimum",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw LCOV coverage",
+            "snapshot": ".katatay/local/codex_three-release-http-orders/coverage/20261207T162557.654Z_ZEN7RZPedgV5kchcWECZkRtVQ0RUwEyt-35DtbVZcQg.lcov"
+          },
+          {
+            "role": "analysis",
+            "title": "Coverage thresholds and changed lines",
+            "snapshot": ".katatay/local/codex_three-release-http-orders/coverage/20261207T162557.655Z_wG3MW3Xay2pabplHenlozwruPTR3ybXdnmCp8NL1BHo.json"
+          }
+        ],
+        "summary": {
+          "folders": [
+            {
+              "folder": "src/",
+              "lines": {
+                "percent": 98.2,
+                "target": 90
+              },
+              "branches": {
+                "percent": 92.2,
+                "target": 85
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "mutation",
+        "status": "failed",
+        "reason": "mutation check broke",
+        "evidence": [],
+        "summary": {
+          "diagnostics": "Mutation testing failed before it could say anything:\n  adapter: mutate (`npm run --silent mutate`) exited with 3, which means it crashed: only 0, 1 and 2 are results. That is the command failing, not a result, so nothing was concluded from it.\n  \u001b[91m12:26:02 (25743) ERROR DryRunExecutor\u001b[39m One or more tests failed in the initial test run:\n  …\n  \t\tSeed revision mismatch: b8f53fb9f0f49a868cfdf8fa109ac4bae998408c\n  \u001b[91m12:26:02 (25743) ERROR Stryker\u001b[39m There were failed tests in the initial test run.\n  A test failed in Stryker's first pass, before any mutant was planted, so nothing could be measured. Stryker's log above names the test. A test that passes under the rulebook's test command and fails here usually needs something Stryker's sandbox copy of the repository lacks.\n  (Stryker: There were failed tests in the initial test run.)"
+        }
+      },
+      {
+        "name": "harness-version",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "git-secrets",
+        "status": "skipped",
+        "reason": "An earlier step stopped verification.",
+        "evidence": [],
+        "summary": {}
+      }
+    ]
+  }
+}

@@ -5,7 +5,7 @@ import type { Workflow } from '../../src/run-evidence.ts';
 import { installKatatayTransport } from './katatay.ts';
 import { installDockerFixture, json, tempStore } from './store.ts';
 
-export const sequenceArgs = (workflow: Workflow) => ['--workflow', workflow, '--workload', 'farewell', '--steps', '2'];
+export const sequenceArgs = (workflow: Workflow) => ['--workflow', workflow, '--workload', 'orders', '--steps', '2'];
 
 export async function sequenceStore(workflow: Workflow, mode = 'recorded') {
   const store = await realpath(await tempStore());
@@ -33,4 +33,10 @@ export async function runSequence(workflow: Workflow, mode?: string) {
 
 export async function logEntries(file: string) {
   return (await readFile(file, 'utf8')).trimEnd().split('\n').map(line => JSON.parse(line));
+}
+
+export async function firstRelease(store: string, workflow: Workflow) {
+  await main(['--workflow',workflow,'--workload','orders','--steps','1']);
+  const state = await manifest(store);
+  return json(reportPath(store,state.steps[0].attempts.at(-1)));
 }

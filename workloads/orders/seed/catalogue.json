@@ -1,0 +1,4 @@
+[
+  { "sku": "mug", "priceCents": 1200, "stock": 2 },
+  { "sku": "tea", "priceCents": 450, "stock": 1 }
+]

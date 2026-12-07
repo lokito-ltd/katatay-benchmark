@@ -23,7 +23,7 @@ beforeEach(async () => {
   runDir = join(store, 'runs', id);
   await mkdir(runDir, { recursive: true });
   await writeFile(join(runDir, 'result.json'), JSON.stringify({
-    runId: id, startingSha: 'fixture-base', remote: join(store, 'trajectory.git'), release: (await readReleases(1))[0], previousCases: [], snapshot: { sha: 'fixture-sha' }, baseline: [],
+    format:1, benchmark:await provenance(), runId: id, startingSha: 'fixture-base', remote: join(store, 'trajectory.git'), release: (await readReleases(1))[0], previousCases: [], snapshot: { sha: 'fixture-sha' }, baseline: [],
   }));
   vi.spyOn(evaluator, 'score').mockResolvedValue([]);
 });
@@ -67,16 +67,10 @@ test('the source digest includes named file bytes independently of Git listing o
     .update('src/a file.ts\0').update(firstFileDigest)
     .update('src/z.ts\0').update(secondFileDigest).digest('hex');
   const firstOrder = await git('ls-files', '-co', '--exclude-standard', '-z');
-  await replay(store, id);
+  expect((await provenance()).sourceDigest).toBe(expected);
   await git('add', 'src/z.ts');
-  expect(await git('ls-files', '-co', '--exclude-standard', '-z')).not.toBe(firstOrder);
-  await replay(store, id);
-
-  const reports = (await readdir(runDir)).filter(name => name.startsWith('replay-') && name.endsWith('.json'));
-  expect(reports).toHaveLength(2);
-  for (const name of reports) {
-    expect((await json(join(runDir, name))).benchmark.sourceDigest).toBe(expected);
-  }
+  expect(await git('ls-files','-co','--exclude-standard','-z')).not.toBe(firstOrder);
+  expect((await provenance()).sourceDigest).toBe(expected);
 });
 
 test('resolves only the missing suffix when choosing a store through an external symlink', async () => {
@@ -87,9 +81,9 @@ test('resolves only the missing suffix when choosing a store through an external
   vi.spyOn(host, 'root', 'get').mockReturnValue(checkout);
   const alias = join(store, 'alias');
   await symlink(parent, alias);
-  vi.stubEnv('FAREWELL_STORE', join(alias, 'missing', 'evidence'));
+  vi.stubEnv('BENCHMARK_STORE', join(alias, 'missing', 'evidence'));
 
-  expect(await evidenceRoot()).toBe(join(parent, 'missing', 'evidence'));
+  expect(await evidenceRoot()).toBe(join(parent, 'missing', 'evidence','http-orders-v1'));
   expect(await readdir(checkout)).toEqual([]);
 });
 

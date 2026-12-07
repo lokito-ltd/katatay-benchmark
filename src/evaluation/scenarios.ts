@@ -1,5 +1,5 @@
 export interface Observation {
-  id: string; version: number; status: 'passed' | 'failed' | 'unavailable' | 'predecessor_failed';
+  id: string; version: number; status: 'passed' | 'failed' | 'unavailable';
   actual?: unknown; reason?: string;
 }
 
