@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "seq": 6,
+  "prev": "a1b5a327d0e82dec529b6f994193d74a89fab7646cba7820fc48ce68c9f571fe",
+  "ts": "2026-12-08T14:44:32.438Z",
+  "event": "declared",
+  "payload": {
+    "treeFingerprint": "677b1fb4415d3f1013e1cf1a6a5c50f7f0d3b84ab7629eab702137791364a072",
+    "note": null,
+    "gaps": {
+      "uncoveredLines": 0
+    },
+    "summary": [
+      "prediction: exact · protected files: 1 · risk: LOW",
+      "AC scenarios: 0 added, 0 reworded, 0 retired",
+      "tests: 15 added, 0 modified, 0 removed",
+      "change coverage no lines that run",
+      "follow-ups +0 −0 · code +0 −0 lines",
+      "not checked: mutation · 2 setup warnings"
+    ],
+    "changeReportSnapshot": ".katatay/local/codex_orders-status-and-cancellation/change-report/20261208T144432.435Z_MXqU24xH6lk4XC6eW2b1fNR_aVSRBtHDPnua0sRRsvc.json"
+  }
+}

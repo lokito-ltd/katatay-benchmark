@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "seq": 1,
+  "prev": null,
+  "ts": "2026-12-08T14:28:20.682Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "e1f78f247380b691c5d32cf7deba9a4489c41cd6e74f82914d4e32110d274123",
+    "testOnly": false,
+    "requirementChanges": [],
+    "planSnapshot": ".katatay/local/codex_orders-status-and-cancellation/plans/20261208T142820.678Z_4fePJHOAtpHF0yz33rqaRInEHNbnT4KRTU4yEQ0nQSM.md",
+    "baseline": "482ad00782c9f71c553b544b26cf8398bef39bde"
+  },
+  "branch": "codex/orders-status-and-cancellation"
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "seq": 7,
+  "prev": "f6d9b59011ca2934018ce632800d1af9bd89fcf50272b4489ecce66e161c54fa",
+  "ts": "2026-12-08T14:45:05.055Z",
+  "event": "recorded",
+  "payload": {
+    "treeFingerprint": "677b1fb4415d3f1013e1cf1a6a5c50f7f0d3b84ab7629eab702137791364a072",
+    "changes": "3be540c096f4fa4e41312970e40eed6a9fa3650e9967f7a30559dabcb2c8d847",
+    "files": [
+      "requirements/changes/20261208T144432.438Z__orders_status_classes_and_cancellation.md"
+    ]
+  }
+}

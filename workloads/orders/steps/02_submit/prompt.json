@@ -1,4 +1,4 @@
 {
   "id": "submit",
-  "prompt": "Let customers place their draft orders. Leaving something in a draft shouldn’t hold it for you. When you place the order, either the shop can fill the whole basket or you keep your draft.\n\nThe storefront will call `POST /orders/{id}/submit` with `{}`. A successful reply includes `{\"status\":\"submitted\"}`. Use HTTP `409` when the basket can’t be filled."
+  "prompt": "Let customers place their draft orders. Leaving something in a draft shouldn’t hold it for you. When you place the order, either the shop can fill the whole basket or you keep your draft.\n\nThe storefront will call `POST /orders/{id}/submit` with `{}`. A successful reply includes `{\"status\":\"submitted\"}`. Return a `4xx` response when the basket can’t be filled."
 }
