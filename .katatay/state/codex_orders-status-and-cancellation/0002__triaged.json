@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "seq": 2,
+  "prev": "c89bc82f0e65e67d66f6036236f4d3782ae9d025df4c8d36c68e7c515928d053",
+  "ts": "2026-12-08T14:31:22.962Z",
+  "event": "triaged",
+  "payload": {
+    "treeFingerprint": "e1410ae14683d13c50b11775a0ce19c0fdd82a60be2cc60d3bedbb10e8a10a96",
+    "implementationFingerprint": "ebc191c1b78e3aed02e8bd624102cb2ad86503b1d1d528d66591f70bfbfe7847",
+    "level": "LOW",
+    "reasons": [],
+    "evidence": [
+      {
+        "role": "raw",
+        "title": "JUnit: reports/junit/all.xml",
+        "snapshot": ".katatay/local/codex_orders-status-and-cancellation/junit/20261208T143122.773Z_o4oikhBO-IR3DEx80MVzGrA7-Ry-WwirnNsG_RSyv10.xml"
+      },
+      {
+        "role": "analysis",
+        "title": "Triage analysis",
+        "snapshot": ".katatay/local/codex_orders-status-and-cancellation/triage/20261208T143122.960Z_1Bh5RctyExXgJfIti6MbyN9gByYDutQm8wtM0Att6bo.json"
+      }
+    ],
+    "testCount": 220,
+    "predicted": {
+      "failed": 0,
+      "total": 0
+    },
+    "surprise": {
+      "failed": 0,
+      "total": 220
+    },
+    "overPredicted": {
+      "count": 0,
+      "total": 0
+    },
+    "notRun": {
+      "predicted": 0,
+      "unpredicted": 0
+    },
+    "implemented": true
+  }
+}

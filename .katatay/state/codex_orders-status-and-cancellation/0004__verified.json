@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "seq": 4,
+  "prev": "553ced19c3a1b51b44b3d1bbe0819b1ebff87a7a151d8f3e0c9d7cad403abb89",
+  "ts": "2026-12-08T14:37:28.086Z",
+  "event": "verified",
+  "payload": {
+    "treeFingerprint": "677b1fb4415d3f1013e1cf1a6a5c50f7f0d3b84ab7629eab702137791364a072",
+    "baseline": "482ad00782c9f71c553b544b26cf8398bef39bde",
+    "rulebookFingerprint": "9647811f3270adcc7712666668d1e670bbc144bd751ebcd1d96b46575546e5cf",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/all.xml",
+            "snapshot": ".katatay/local/codex_orders-status-and-cancellation/junit/20261208T143725.953Z_76hJ3Alj2Uc0AWCBhVig0FFU1Qum8vkbqi7Lhe71UuM.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/codex_orders-status-and-cancellation/junit/analysis/20261208T143725.988Z_Ji8ndABDvvWxKaQ0c494ZU5XYln1GcjzdEmuvqdQsZ4.json"
+          }
+        ],
+        "summary": {
+          "total": 235,
+          "passed": 235,
+          "failed": 0,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "coverage",
+        "status": "ok",
+        "reason": "every folder is at or above its minimum",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw LCOV coverage",
+            "snapshot": ".katatay/local/codex_orders-status-and-cancellation/coverage/20261208T143726.289Z_a5kEfht-WcZEQqJT_Ld5tLa2ww8frsHzliXnKXMxO10.lcov"
+          },
+          {
+            "role": "analysis",
+            "title": "Coverage thresholds and changed lines",
+            "snapshot": ".katatay/local/codex_orders-status-and-cancellation/coverage/20261208T143726.290Z_lN5euFsdSz2YwV5Vv8Gy9bI6GTJDuUuSzx6V-m8rA-U.json"
+          }
+        ],
+        "summary": {
+          "folders": [
+            {
+              "folder": "src/",
+              "lines": {
+                "percent": 99.4,
+                "target": 90
+              },
+              "branches": {
+                "percent": 93.8,
+                "target": 85
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "mutation",
+        "status": "skipped",
+        "reason": "Mutation testing: this change adds or changes no code to mutate, so there is nothing to mutate.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "harness-version",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      },
+      {
+        "name": "git-secrets",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "git-secrets output",
+            "snapshot": ".katatay/local/codex_orders-status-and-cancellation/checks/raw/20261208T143727.956Z_4dEZwDm9JIj3to5GNy5PdXB6phdDbDe5xaRaqaFcTLo.txt"
+          }
+        ],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      }
+    ],
+    "testFingerprint": "21ba5ce67afe7d7a61559c4a57e291105bb6572f619f3d74041e8ec823cac3ac",
+    "implementationFingerprint": "ebc191c1b78e3aed02e8bd624102cb2ad86503b1d1d528d66591f70bfbfe7847"
+  }
+}

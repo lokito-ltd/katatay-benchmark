@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 5,
+  "prev": "1776a0c8fbbaadaf6295a1bb8aad35c23181063d7d8b498861df8a7f1284559e",
+  "ts": "2026-12-08T14:38:20.184Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 4,
+    "summary": "Keep the 15 calibration cases as the regression check for the private scoring rules. All 235 tests passed. Mutation was skipped because no changed file was eligible, so this pass provides no mutation score for the revised evaluator assertions. No further repair is indicated by the reports.",
+    "analysisSnapshot": ".katatay/local/codex_orders-status-and-cancellation/checks-analysis/20261208T143820.182Z_-0ihACt9NG9VqYfzmnKVfK-7TJOTkuh8Kus00Ljz4IA.txt"
+  }
+}
