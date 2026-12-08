@@ -23,7 +23,7 @@ afterEach(async () => { vi.restoreAllMocks(); vi.unstubAllEnvs(); await rm(store
 test.each([
   ['--resume', '../invalid'],
   ['--resume', 'a', '--steps', '2'],
-  ['--steps', '4', '--workflow', 'vanilla', '--workload', 'orders'],
+  ['--steps', '9', '--workflow', 'vanilla', '--workload', 'orders'],
 ])('rejects invalid sequence arguments before creating a trajectory (%s %s)', async (...args) => {
   await expect(main(args)).rejects.toThrow(/Invalid trajectory ID|Invalid step count|Use --workflow/);
   expect(await readdir(store)).not.toContain('trajectories');

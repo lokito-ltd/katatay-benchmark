@@ -1,0 +1,4 @@
+{
+  "id": "ship",
+  "prompt": "The warehouse can now ship some or all of a placed order with POST /orders/{id}/ship and {\"items\":[{\"sku\":\"mug\",\"quantity\":1}]}. Only unshipped, uncancelled units can ship. Return 4xx with no changes if the requested quantity cannot ship. Once any unit has shipped, refuse amendments with 4xx and preserve the allocation. Customers may still cancel the unshipped remainder. On cancellation, make just that remainder available to other buyers, once, even if cancellation is repeated."
+}

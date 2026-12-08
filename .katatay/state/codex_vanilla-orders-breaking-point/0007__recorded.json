@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "seq": 7,
+  "prev": "509b7298301f21b0a1713d83793d6c77144266a470c6c9168ada5267b70aa243",
+  "ts": "2026-12-08T15:29:47.161Z",
+  "event": "recorded",
+  "payload": {
+    "treeFingerprint": "0ceaba68f920cb66266a46b5184d9bfdcdb30b33cfd65e516861e69209c389a5",
+    "changes": "50da4b7e4277e369d3aecd433184cbaf54f214d683e59fc292049b2da115d9fe",
+    "files": [
+      "requirements/changes/20261208T152920.307Z__eight_release_orders_workload.md"
+    ]
+  }
+}

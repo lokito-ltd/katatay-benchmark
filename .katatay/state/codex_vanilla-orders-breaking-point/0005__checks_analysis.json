@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 5,
+  "prev": "4ef777d6c3e601e81b2bec4df9e877b59a886bf5428b57b4ffb23c0a438559fb",
+  "ts": "2026-12-08T15:28:12.114Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 4,
+    "summary": "All 235 project tests passed. Keep the eight-release calibration in use when changing the private checks. Its deliberately faulty release 06 isolates the inherited cancellation regression, and its release 08 variants distinguish applying a retry twice from merging distinct operations.",
+    "analysisSnapshot": ".katatay/local/codex_vanilla-orders-breaking-point/checks-analysis/20261208T152812.112Z_5p0m_79T3WXndfhRU6x5Q8re802saONTy0texXnRXYY.txt"
+  }
+}

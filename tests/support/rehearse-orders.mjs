@@ -33,7 +33,7 @@ if(child.status===0 && args[0]==='run' && args.includes('--detach') && args.incl
 }
 process.exit(child.status ?? 1);
 `,{mode:0o700});
-  const child = spawn(process.execPath,['src/bench.ts','--workflow',arm,'--workload','orders'],{cwd:root,
+  const child = spawn(process.execPath,['src/bench.ts','--workflow',arm,'--workload','orders','--steps','3'],{cwd:root,
     env:{...process.env,REHEARSAL_ENGINE:engine,REHEARSAL_TRANSPORT:transport,REHEARSAL_ARM:arm,REHEARSAL_HOST_SECRET:'host-only',BENCHMARK_STORE:parent,
       PATH:transport+':'+process.env.PATH,CLAUDE_CODE_OAUTH_TOKEN:'local-fixture-token'},stdio:'inherit'});
   const code = await new Promise((resolve,reject)=>{child.once('error',reject);child.once('close',resolve)});

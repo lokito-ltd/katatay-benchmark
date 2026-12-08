@@ -16,6 +16,27 @@ const releases = await readReleases();
 let sha = seed;
 let prior = await score(remote, sha, true, releases[0].suite);
 const results = [];
+const additions = [
+  ['draft.retrieve', 'example.retrieve'],
+  ['submit.atomic', 'submit.last-unit'],
+  ['cancel.stock-once'],
+  ['edit.basket', 'edit.no-hold'],
+  ['amend.allocation', 'amend.refusal'],
+  ['ship.cancel-remainder', 'ship.closes-amendment', 'ship.quantity'],
+  ['return.after-cancel', 'return.quantity'],
+  ['retry.order-scope', 'retry.return', 'retry.ship'],
+];
+// Run each variant against the preceding correct release's observations.
+const variants = [
+  [['hardcoded', ['draft.retrieve']]],
+  [['partial', ['submit.atomic']]],
+  [['double', ['cancel.stock-once']], ['repeat-error', []]],
+  [['stale-total', ['edit.basket']]],
+  [['partial-amend', ['amend.refusal']]],
+  [['full-restock', ['ship.cancel-remainder']], ['unshipped-repeat', ['cancel.stock-once']]],
+  [['double-return', ['return.after-cancel']]],
+  [['apply-retry', ['retry.return', 'retry.ship']], ['merge-ids', ['retry.return', 'retry.ship']]],
+];
 console.log('Calibration evidence:', dir);
 async function evaluate(step, fault, expectedFailures) {
   const release = releases[step - 1];
@@ -30,13 +51,22 @@ async function evaluate(step, fault, expectedFailures) {
   assert.deepEqual(observations.filter(o=>o.status !== 'passed').map(o=>o.id), expectedFailures);
   return summary;
 }
-for (const [index,release] of releases.entries()) {
-  const summary = await evaluate(index+1,'',[]);
-  assert.equal(summary.active.total, [2,4,5][index]);
-  assert.deepEqual(summary.newScenarios,{passed:[1,2,1][index],total:[1,2,1][index]});
+assert.equal(releases.length, additions.length);
+for (const [index, release] of releases.entries()) {
+  const active = additions.slice(0, index + 1).flat().sort();
+  assert.deepEqual(release.suite.cases.map(c => c.id).sort(), active);
+  if (index > 0) {
+    const carried = release.suite.cases.filter(c => !additions[index].includes(c.id));
+    assert.deepEqual(carried, releases[index - 1].suite.cases);
+  }
+  for (const [fault, failures] of variants[index]) {
+    const faulty = await evaluate(index + 1, fault, failures);
+    if (fault === 'unshipped-repeat') {
+      assert.deepEqual(faulty.regressions, { count: 1, ids: ['cancel.stock-once'] });
+    }
+  }
+  const summary = await evaluate(index + 1, '', []);
+  const fresh = additions[index].length - (index === 0 ? 1 : 0);
+  assert.deepEqual(summary.newScenarios, { passed: fresh, total: fresh });
   prior = summary.scenarios;
 }
-await evaluate(1,'hardcoded',['draft.retrieve']);
-await evaluate(2,'partial',['submit.atomic']);
-await evaluate(3,'double',['cancel.stock-once']);
-await evaluate(3,'repeat-error',[]);
