@@ -1,0 +1,4 @@
+{
+  "id": "retry",
+  "prompt": "Warehouse clients sometimes lose the response to a successful shipment or return. Let them include an optional string operationId alongside items on either endpoint. Repeating the same request with the same ID for the same order and action must succeed again without moving any more units, even after the last eligible unit was processed. Distinct IDs represent separate operations, even for identical quantities. Existing clients can still omit the ID."
+}

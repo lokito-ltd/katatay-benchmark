@@ -1,0 +1,4 @@
+{
+  "id": "amend",
+  "prompt": "Let customers replace the entire basket of a submitted order before anything ships. POST /orders/{id}/amend takes {\"items\":[{\"sku\":\"mug\",\"quantity\":1},{\"sku\":\"tea\",\"quantity\":1}]}. Keep the units it still needs, release any extras and take the additional units from available stock. Show the revised basket and total on the same submitted order. If the shop cannot fill the replacement, return 4xx and keep the old order and its allocation intact."
+}

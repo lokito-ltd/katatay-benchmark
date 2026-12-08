@@ -1,6 +1,6 @@
 # HTTP order-management benchmark
 
-Three fresh Claude Code sessions take a storefront from drafting to submitting and cancelling orders. Each release begins at the selected Git revision from the preceding release in that arm. The operator can compare what the participant asked, what it tested, which customer promises survived, and the cost of delivery.
+Eight successive storefront releases cover drafting, submission, cancellation, draft edits, amendments, partial shipments, returns and warehouse retries. Each fresh Claude Code session starts from the selected Git revision of the preceding release in that arm. The operator can compare what the participant asked, what it tested, which customer promises survived, and the cost of delivery.
 
 | Arm | Delivery |
 |---|---|
@@ -19,7 +19,7 @@ node workloads/orders/calibration/run.mjs
 node tests/support/rehearse-orders.mjs
 ```
 
-Calibration uses the production HTTP evaluator with correct and deliberately faulty product revisions. The local rehearsal exercises the three launch paths with a scripted participant. Both commands print their evidence locations and require no paid credential.
+Calibration uses the production HTTP evaluator with correct and deliberately faulty revisions across all eight releases. The local rehearsal exercises the first three releases in each launch path with a scripted participant. Both commands print their evidence locations and require no paid credential.
 
 ## Paid launches
 

@@ -1,0 +1,4 @@
+{
+  "id": "edit",
+  "prompt": "Let customers replace the entire basket in a draft using POST /orders/{id}/edit with {\"items\":[{\"sku\":\"tea\",\"quantity\":1}]}. When they come back to the order they should see the replacement items and their new total. Editing a draft holds no stock. If placing it later fails for lack of stock, they can edit it again and place the revised draft."
+}

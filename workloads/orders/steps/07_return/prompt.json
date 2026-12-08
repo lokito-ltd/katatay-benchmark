@@ -1,0 +1,4 @@
+{
+  "id": "return",
+  "prompt": "Accept returns with POST /orders/{id}/return and {\"items\":[{\"sku\":\"mug\",\"quantity\":1}]}. Only units that shipped and have not already been returned are eligible. This includes shipped units of an order whose remainder was cancelled. Each unit returned becomes available to buy again. Refuse a request exceeding the eligible quantity with 4xx and leave stock and return eligibility intact."
+}

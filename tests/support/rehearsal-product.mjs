@@ -30,6 +30,21 @@ test('release ${release} storefront behaviour', async () => {
     expect(await (await fetch(base + path)).json()).toMatchObject({id,items,totalCents:450,status:'draft'});
     expect((await fetch(base + '/orders/missing')).status).toBe(404);
     expect((await post(path + '/unknown')).status).toBe(404);`;
+  const draftInputs = `
+    // A malformed basket cannot create an order, and repeated SKU lines
+    // represent the full quantity at the catalogue price.
+    for (const body of [{}, {items: []}, {items: null}, {items: [null]},
+      {items: [{sku:'tea', quantity:0}]}, {items: [{sku:'unknown', quantity:1}]}]) {
+      expect((await post('/orders', body)).status).toBe(400);
+    }
+    for (const body of ['{', 'null', '']) {
+      expect((await fetch(base + '/orders', {method:'POST', body})).status).toBe(400);
+    }
+    const mug = {sku:'mug', quantity:1};
+    const pair = await (await post('/orders', {items:[mug, mug]})).json() as {id:string};
+    expect(await (await fetch(base + '/orders/' + pair.id)).json()).toMatchObject({
+      items:[{sku:'mug', quantity:2}], totalCents:2400
+    });`;
   const submit = `
     expect((await post(path + '/submit')).status).toBe(200);
     expect((await post(path + '/submit')).status).toBe(409);
@@ -41,7 +56,7 @@ test('release ${release} storefront behaviour', async () => {
     expect((await post(path + '/cancel')).status).toBe(200);
     expect((await post(path + '/cancel')).status).toBe(200);
     expect((await post(other + '/submit')).status).toBe(200);`;
-  await writeFile(join(dir,'tests','release-' + release + '.test.ts'), base + (release >= 2 ? submit : '') + (release >= 3 ? cancel : '') + `
+  await writeFile(join(dir,'tests','release-' + release + '.test.ts'), base + (release === 1 ? draftInputs : '') + (release >= 2 ? submit : '') + (release >= 3 ? cancel : '') + `
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }

@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "seq": 4,
+  "prev": "1f730cc97c2b09a1980e1e8a5bd51a15a69bf40bc91d656243e7d874b2892a7d",
+  "ts": "2026-12-08T15:27:30.075Z",
+  "event": "verified",
+  "payload": {
+    "treeFingerprint": "0ceaba68f920cb66266a46b5184d9bfdcdb30b33cfd65e516861e69209c389a5",
+    "baseline": "4eee5a66cedd1d765167b59eb159a493c3029fc7",
+    "rulebookFingerprint": "9647811f3270adcc7712666668d1e670bbc144bd751ebcd1d96b46575546e5cf",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/all.xml",
+            "snapshot": ".katatay/local/codex_vanilla-orders-breaking-point/junit/20261208T152727.870Z_msIgeWN2KwT0Qahi5Q8xyEq2WrY9zdg6EOnnbByU1ts.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/codex_vanilla-orders-breaking-point/junit/analysis/20261208T152727.913Z_2QQ8qGXBYbBl9O-vF5ETwJHFCkg6tqS12f5k5vB3SPY.json"
+          }
+        ],
+        "summary": {
+          "total": 235,
+          "passed": 235,
+          "failed": 0,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "coverage",
+        "status": "ok",
+        "reason": "every folder is at or above its minimum",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw LCOV coverage",
+            "snapshot": ".katatay/local/codex_vanilla-orders-breaking-point/coverage/20261208T152728.265Z_qxXw2aR1NouCGETwCzRMyNGHGY5cdEkH8dFIBnR4NSU.lcov"
+          },
+          {
+            "role": "analysis",
+            "title": "Coverage thresholds and changed lines",
+            "snapshot": ".katatay/local/codex_vanilla-orders-breaking-point/coverage/20261208T152728.266Z_lN5euFsdSz2YwV5Vv8Gy9bI6GTJDuUuSzx6V-m8rA-U.json"
+          }
+        ],
+        "summary": {
+          "folders": [
+            {
+              "folder": "src/",
+              "lines": {
+                "percent": 99.4,
+                "target": 90
+              },
+              "branches": {
+                "percent": 93.8,
+                "target": 85
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "mutation",
+        "status": "skipped",
+        "reason": "Mutation testing: this change adds or changes no code to mutate, so there is nothing to mutate.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "harness-version",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      },
+      {
+        "name": "git-secrets",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "git-secrets output",
+            "snapshot": ".katatay/local/codex_vanilla-orders-breaking-point/checks/raw/20261208T152729.944Z_RUAEtFMHNt_YVCJswVtwjS88Qa5tbc9T7lqTSKPvwrE.txt"
+          }
+        ],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      }
+    ],
+    "testFingerprint": "ff3c2b7873aa6bdf665590530b3945a9666cbbfb30e1c58a2fb784a8e0cde435",
+    "implementationFingerprint": "060edba1ce532ca5bc6cedc2d6dce1e3010949f9e161c3669d49903cf38cafae"
+  }
+}

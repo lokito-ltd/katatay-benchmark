@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "seq": 1,
+  "prev": null,
+  "ts": "2026-12-08T15:02:04.138Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "0cdac4564b8da3ce80c8ec9be54f5248aa2cf29a68f542657626f98fae793cc2",
+    "testOnly": false,
+    "requirementChanges": [],
+    "planSnapshot": ".katatay/local/codex_vanilla-orders-breaking-point/plans/20261208T150204.134Z_DNrEVkuNo86AyOyb5U9SSKos8ppo9UJldib5j655PMI.md",
+    "baseline": "4eee5a66cedd1d765167b59eb159a493c3029fc7"
+  },
+  "branch": "codex/vanilla-orders-breaking-point"
+}
