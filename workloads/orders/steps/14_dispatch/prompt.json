@@ -1,0 +1,4 @@
+{
+  "id": "dispatch",
+  "prompt": "The warehouse can dispatch several orders together with POST /warehouse/dispatch and {shipments:[{orderId,items}]}. Split children are eligible too. Count all quantities for each order and SKU, including repeated lines. Either ship the entire batch and return 2xx, or return 4xx and ship nothing. Usual shipment and return rules apply to every unit."
+}

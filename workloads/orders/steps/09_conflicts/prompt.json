@@ -1,0 +1,4 @@
+{
+  "id": "conflicts",
+  "prompt": "Warehouse retry IDs now protect against conflicting requests. For POST /orders/{id}/ship and /return, reuse of a successful operationId for a different SKU or quantity on the same order and action must return 4xx. Keep the original successful receipt replayable. Compare total quantities by SKU, independent of line order. Rejected requests move nothing."
+}

@@ -1,0 +1,4 @@
+{
+  "id": "split",
+  "prompt": "Let the warehouse split fulfillment. POST /orders/{id}/split with {items} transfers the specified unshipped, uncancelled units of a submitted order to a new submitted order and returns its {id}. Move the units and their value from the parent basket to the child without releasing any stock. Keep all earlier shipments and retry receipts on the parent. The two orders can be fulfilled or cancelled independently. If any requested unit is ineligible, return 4xx and change nothing."
+}

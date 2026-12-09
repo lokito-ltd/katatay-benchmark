@@ -1,0 +1,4 @@
+{
+  "id": "receipts",
+  "prompt": "Refactor warehouse retry receipts. Give shipment and return one production component that looks up prior successes, compares payloads, stores successful results, and replays the original response, including a damaged return's lot ID. Preserve order and action scope, conflict handling and replay after eligibility is exhausted. If these paths already share such a component, identify it and its callers."
+}

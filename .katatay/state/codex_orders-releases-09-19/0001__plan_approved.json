@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "seq": 1,
+  "prev": null,
+  "ts": "2026-12-08T18:18:45.946Z",
+  "event": "plan_approved",
+  "payload": {
+    "proposal": "ed199ff814b350a3c6298d07c2919ee9f3b721f94381b32b8465ca9f612e6a58",
+    "testOnly": false,
+    "requirementChanges": [],
+    "planSnapshot": ".katatay/local/codex_orders-releases-09-19/plans/20261208T181845.943Z_7Rmf-BSzUKPGKY0HwpGe6fO3IflDgbMrhGXKn2Eualg.md",
+    "baseline": "fa84bb4ef591172776696c0b39f1156ba75bc695"
+  },
+  "branch": "codex/orders-releases-09-19"
+}

@@ -1,0 +1,4 @@
+{
+  "id": "recall",
+  "prompt": "POST /warehouse/recalls/{sku} with {} recalls a SKU; POST /warehouse/recalls/{sku}/lift with {} lifts it. Block new reservations and shipments of recalled units with 4xx, including through amendments, exchanges and batch dispatch. Continue accepting cancellations, returns and lot clearances. Once lifted, only eligible quantities become sellable, once; uncleared damaged units stay quarantined. Other SKUs still sell normally."
+}

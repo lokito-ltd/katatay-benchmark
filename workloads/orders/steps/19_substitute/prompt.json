@@ -1,0 +1,4 @@
+{
+  "id": "substitute",
+  "prompt": "POST /warehouse/substitutions with {fromSku,toSku,lines:[{orderId,quantity}]} replaces reserved units of a recalled SKU with equal quantities of an available, non-recalled SKU. Only unshipped, uncancelled units qualify. Validate the whole batch, including combined quantities. On success update the affected baskets and totals and transfer the allocations, retaining shipment history and retry receipts. On refusal return 4xx and change nothing."
+}

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seq": 5,
+  "prev": "dc12a9c8ebf7418e08e7af4bfa8cbf3f1e26622d2cf140355372a8495ea6f6e4",
+  "ts": "2026-12-08T18:47:40.863Z",
+  "event": "checks_analysis",
+  "payload": {
+    "verification": 4,
+    "summary": "Keep the seeded fault checks and source reviews for releases 12 and 16. For an additional retry test, reuse a successful ID with the same quantity of a different SKU, assert refusal, then replay the original request and check inventory. This would catch a receipt comparison that ignores SKU identity.",
+    "analysisSnapshot": ".katatay/local/codex_orders-releases-09-19/checks-analysis/20261208T184740.860Z_tFcGl-bFd-rK8vjLmBSJl72oooUzv5Pd4lvZ6P5KrAw.txt"
+  }
+}
