@@ -1,0 +1,4 @@
+{
+  "id": "exchange",
+  "prompt": "Let a customer exchange shipped, unreturned units using POST /orders/{id}/exchange with {returnedItems,replacementItems}, both item lists. In one operation, return those units to sale, consume their return eligibility and reserve the whole replacement basket in a new submitted order. Return the replacement order's {id}; it can ship normally. If the returned units are ineligible or the replacement cannot be filled, return 4xx and preserve both stock and eligibility."
+}

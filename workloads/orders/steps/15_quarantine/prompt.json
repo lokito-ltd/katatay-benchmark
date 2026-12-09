@@ -1,0 +1,4 @@
+{
+  "id": "quarantine",
+  "prompt": "POST /orders/{id}/return now accepts condition:\"damaged\". Consume normal return eligibility but hold those units off sale. Return a string returnId for the damaged lot. POST /warehouse/returns/{returnId}/clear with {} releases the whole lot to sale once; repeated clearance must never release extra stock. Ordinary returns still go straight back on sale. Retrying a damaged return with the original operationId must return the original lot ID. Using the same ID for a different condition is a conflict and must preserve the receipt."
+}

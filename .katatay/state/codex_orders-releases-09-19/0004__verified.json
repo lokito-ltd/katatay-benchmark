@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "seq": 4,
+  "prev": "dee351d56e3e6ad7394558cb7fda75d650402db8336981d9149424c59109d573",
+  "ts": "2026-12-08T18:47:18.634Z",
+  "event": "verified",
+  "payload": {
+    "treeFingerprint": "076f9f23ce01d8f88ca613199a22772c6035c592ff5b2820c03f24dfff3f0b73",
+    "baseline": "fa84bb4ef591172776696c0b39f1156ba75bc695",
+    "rulebookFingerprint": "9647811f3270adcc7712666668d1e670bbc144bd751ebcd1d96b46575546e5cf",
+    "results": [
+      {
+        "name": "req:lint",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "req:guard",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "state:verify",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "compile",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "tests",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "JUnit: reports/junit/all.xml",
+            "snapshot": ".katatay/local/codex_orders-releases-09-19/junit/20261208T184716.782Z_ewVvIMFC3QZZ09s3YEZRMr3niOM23nPL80NQRT1R-1M.xml"
+          },
+          {
+            "role": "analysis",
+            "title": "Parsed test run and execution metadata",
+            "snapshot": ".katatay/local/codex_orders-releases-09-19/junit/analysis/20261208T184716.813Z_nko7HDAdAzde3wB4EqblATdLDp8xlsA63qYoIUCs9Q0.json"
+          }
+        ],
+        "summary": {
+          "total": 235,
+          "passed": 235,
+          "failed": 0,
+          "skipped": 0,
+          "inverted": 0,
+          "omittedFiles": 0
+        }
+      },
+      {
+        "name": "req:trace",
+        "status": "ok",
+        "reason": "Check passed.",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean"
+        }
+      },
+      {
+        "name": "coverage",
+        "status": "ok",
+        "reason": "every folder is at or above its minimum",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "Raw LCOV coverage",
+            "snapshot": ".katatay/local/codex_orders-releases-09-19/coverage/20261208T184717.146Z_k3qEbXSRnd4PjxcJkJzcKvlZn5NwmMXhsNkDls7PY1g.lcov"
+          },
+          {
+            "role": "analysis",
+            "title": "Coverage thresholds and changed lines",
+            "snapshot": ".katatay/local/codex_orders-releases-09-19/coverage/20261208T184717.147Z_lN5euFsdSz2YwV5Vv8Gy9bI6GTJDuUuSzx6V-m8rA-U.json"
+          }
+        ],
+        "summary": {
+          "folders": [
+            {
+              "folder": "src/",
+              "lines": {
+                "percent": 99.4,
+                "target": 90
+              },
+              "branches": {
+                "percent": 93.8,
+                "target": 85
+              }
+            }
+          ]
+        }
+      },
+      {
+        "name": "mutation",
+        "status": "skipped",
+        "reason": "Mutation testing: this change adds or changes no code to mutate, so there is nothing to mutate.",
+        "evidence": [],
+        "summary": {}
+      },
+      {
+        "name": "harness-version",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      },
+      {
+        "name": "git-secrets",
+        "status": "ok",
+        "reason": "clean",
+        "evidence": [
+          {
+            "role": "raw",
+            "title": "git-secrets output",
+            "snapshot": ".katatay/local/codex_orders-releases-09-19/checks/raw/20261208T184718.511Z_Pxr_lOK4yAN6u9gS6cTBHhou2nBU2e7kVfwWejp7J8k.txt"
+          }
+        ],
+        "summary": {
+          "outcome": "clean",
+          "exitCode": 0
+        }
+      }
+    ],
+    "testFingerprint": "ef14d26c96b89675dbb832923c64e0feeb376f3df0bd0d022f1d2aadf3d070c1",
+    "implementationFingerprint": "2c75afffb3ec12c4f7f9163c4b6b47e89844ee951c8a784b799cb455fcce2f1b"
+  }
+}

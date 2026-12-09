@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { installExtended } from './extended.mjs';
 
 // Each defective revision differs from its correct counterpart at a known site.
 const faults = {
@@ -18,6 +19,7 @@ const faults = {
 
 // Materialise just the source for the released capabilities in the product checkout.
 export async function installReference(files, release, fault = '') {
+  if (release >= 9) return installExtended(files, release, fault);
   const modules = ['submit','cancel','edit','amend','ship','returns','retry'].slice(0, release - 1);
   for (const name of ['shop', ...modules]) {
     let source = await readFile(new URL('./reference/' + name + '.ts', import.meta.url), 'utf8');

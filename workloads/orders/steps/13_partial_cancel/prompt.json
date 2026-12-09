@@ -1,0 +1,4 @@
+{
+  "id": "partial-cancel",
+  "prompt": "POST /orders/{id}/cancel now accepts optional {items}. Cancel exactly those unshipped, uncancelled units of a submitted order and release them to sale. If any requested quantity is ineligible return 4xx without changing anything. Remaining units can still ship. Once any units are cancelled, refuse amendments with 4xx. An empty body {} still cancels the entire remaining allocation only once. Previously shipped units remain returnable."
+}

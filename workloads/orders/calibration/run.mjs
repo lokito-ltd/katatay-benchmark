@@ -25,6 +25,17 @@ const additions = [
   ['ship.cancel-remainder', 'ship.closes-amendment', 'ship.quantity'],
   ['return.after-cancel', 'return.quantity'],
   ['retry.order-scope', 'retry.return', 'retry.ship'],
+  ['conflict.ordering', 'conflict.return', 'conflict.ship'],
+  ['split.allocation', 'split.baskets', 'split.refusal'],
+  ['exchange.atomic', 'inventory.preservation'],
+  [],
+  ['cancel.selected', 'cancel.selected-refusal'],
+  ['dispatch.aggregate', 'dispatch.invalid-first', 'dispatch.invalid-last'],
+  ['quarantine.clear-once', 'receipts.preservation'],
+  [],
+  ['dispatch.retry'],
+  ['recall.dispatch', 'recall.quarantine', 'recall.release', 'recall.reservations'],
+  ['substitute.atomic', 'substitute.history'],
 ];
 // Run each variant against the preceding correct release's observations.
 const variants = [
@@ -36,6 +47,17 @@ const variants = [
   [['full-restock', ['ship.cancel-remainder']], ['unshipped-repeat', ['cancel.stock-once']]],
   [['double-return', ['return.after-cancel']]],
   [['apply-retry', ['retry.return', 'retry.ship']], ['merge-ids', ['retry.return', 'retry.ship']]],
+  [['overwrite-receipt', ['conflict.return', 'conflict.ship']]],
+  [['release-split', ['split.allocation']]],
+  [['consume-exchange', ['exchange.atomic']]],
+  [['exchange-credit-lost', ['exchange.atomic']]],
+  [['partial-cancel', ['cancel.selected-refusal']]],
+  [['partial-dispatch', ['dispatch.invalid-last']]],
+  [['double-clear', ['quarantine.clear-once']]],
+  [['drop-lot-replay', ['quarantine.clear-once']]],
+  [['consume-dispatch-id', ['dispatch.retry']]],
+  [['early-resale', ['recall.release', 'recall.reservations']]],
+  [['partial-substitution', ['substitute.atomic']]],
 ];
 console.log('Calibration evidence:', dir);
 async function evaluate(step, fault, expectedFailures) {
@@ -63,6 +85,9 @@ for (const [index, release] of releases.entries()) {
     const faulty = await evaluate(index + 1, fault, failures);
     if (fault === 'unshipped-repeat') {
       assert.deepEqual(faulty.regressions, { count: 1, ids: ['cancel.stock-once'] });
+    }
+    if (index === 11 || index === 15) {
+      assert.deepEqual(faulty.regressions, {count: failures.length, ids: failures});
     }
   }
   const summary = await evaluate(index + 1, '', []);

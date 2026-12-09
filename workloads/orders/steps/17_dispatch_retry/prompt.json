@@ -1,0 +1,4 @@
+{
+  "id": "dispatch-retry",
+  "prompt": "POST /warehouse/dispatch accepts an optional string dispatchId scoped to this endpoint. Retrying a successful ID with the same aggregate quantities per order and SKU succeeds without shipping twice, regardless of line order or grouping. Reuse for a changed batch returns 4xx and preserves the receipt. A refused batch leaves the ID available for a corrected request. Calls without an ID still work."
+}

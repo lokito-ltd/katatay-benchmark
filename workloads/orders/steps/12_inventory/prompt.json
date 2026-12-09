@@ -1,0 +1,4 @@
+{
+  "id": "inventory",
+  "prompt": "Refactor inventory accounting. Give one production component ownership of all changes to sellable stock across submission, amendment, cancellation, return, split and exchange. Trace the paths in the current code, consolidate any independent stock writers, and preserve the storefront and warehouse behavior. If the design already meets this goal, identify the component and its callers."
+}

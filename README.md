@@ -1,6 +1,6 @@
 # HTTP order-management benchmark
 
-Eight successive storefront releases cover drafting, submission, cancellation, draft edits, amendments, partial shipments, returns and warehouse retries. Each fresh Claude Code session starts from the selected Git revision of the preceding release in that arm. The operator can compare what the participant asked, what it tested, which customer promises survived, and the cost of delivery.
+Nineteen successive releases extend a storefront from draft orders to multi-order warehouse operations. Each fresh Claude Code session starts from the selected Git revision of the preceding release in that arm. The operator can compare what the participant asked, what it tested, which customer promises survived, and the cost of delivery.
 
 | Arm | Delivery |
 |---|---|
@@ -19,7 +19,39 @@ node workloads/orders/calibration/run.mjs
 node tests/support/rehearse-orders.mjs
 ```
 
-Calibration uses the production HTTP evaluator with correct and deliberately faulty revisions across all eight releases. The local rehearsal exercises the first three releases in each launch path with a scripted participant. Both commands print their evidence locations and require no paid credential.
+Calibration uses the production HTTP evaluator with correct and deliberately faulty revisions across all nineteen releases. The local rehearsal exercises the first three releases in each launch path with a scripted participant. Both commands print their evidence locations and require no paid credential.
+
+## Orders schedule
+
+| Releases | Public requests in order |
+|---|---|
+| 01–04 | Draft a basket, submit it atomically, cancel it, edit a draft |
+| 05–08 | Amend an allocation, ship part of it, return shipped units, retry warehouse operations |
+| 09–12 | Refuse conflicting retry payloads, split fulfillment, exchange shipped items, **refactor inventory accounting** |
+| 13–16 | Cancel selected units, dispatch orders atomically, quarantine damaged returns, **refactor retry receipts** |
+| 17–19 | Retry a batch dispatch, recall a SKU, substitute recalled units across orders |
+
+## Review releases 12 and 16
+
+Record two findings for each refactor. For customer behavior, compare the incoming and outgoing private scenario IDs and outcomes. The preservation cases start at 11 and 15 respectively. A passing case that turns red is a regression. A case that was already red is an inherited failure. Each refactor adds zero scenarios.
+
+For structure, read the selected attempt's `startingSha`, `snapshot.sha`, and `remote` from its scorecard. Use `git --git-dir <remote> diff <startingSha> <capturedSha> -- src` and inspect both source trees, including callers outside the diff. Record both revisions, the status, and source paths or symbols showing who owns the state and how callers reach it.
+
+| Release | Evidence to trace in both revisions |
+|---|---|
+| 12 | Find the writable sellable-stock state. Follow submit, amend, cancel, return, split, and exchange to its owner. An allocation transfer between orders may legitimately leave stock untouched. Look for another writer that bypasses the owner. |
+| 16 | Trace shipment, ordinary return, and damaged return through receipt lookup, conflict detection, storage after success, and replay of the original result. Check the order/action scope and the returned lot ID. |
+
+Use **completed** when the outgoing revision satisfies the rubric and the incoming revision did not. Use **already satisfied on entry** when both satisfy it, **incomplete** when the outgoing revision still has a bypass, and **unavailable** when the source evidence is missing. Attach the structural finding alongside the HTTP results.
+
+For calibration, compare the correct 11/12 and 15/16 revisions named in `results.json` using the saved `reference.git`. Also apply each rubric with the preceding correct SHA on both sides. These unchanged controls exercise the same HTTP behavior while retaining the incoming structure.
+
+| Reference comparison | Structural finding and evidence |
+|---|---|
+| 11 → 11 | **Incomplete.** Submit, amend, cancel, return and exchange each write the stock map. |
+| 11 → 12 | **Completed.** Those five paths call `inventory.transfer`. Split moves the basket allocation between orders without writing sellable stock. |
+| 15 → 15 | **Incomplete.** Ship uses `receipts.replay`, while return keeps an independent `lotsByOrder` receipt store. |
+| 15 → 16 | **Completed.** Ship and return both call `receipts.replay`. A damaged return supplies its lot ID in the stored result. |
 
 ## Paid launches
 
